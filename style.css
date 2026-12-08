@@ -155,7 +155,7 @@ body {
   top: 0;
   display: flex;
   flex-direction: column;
-  gap: var(--list-gap);
+  gap: var(--info-top);   /* Work -> first name: same space as Info -> Photographer */
   width: 147px;
   /* invisible padding keeps the hover alive between label and items */
   padding-bottom: 4px;

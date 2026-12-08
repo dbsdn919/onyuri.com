@@ -12,6 +12,9 @@ const PROJECTS = [
 const PLACEHOLDER_COUNT = 5;
 const LINE = 18; // keep in sync with --line in style.css
 const ROW_STEP = LINE + 3; // line height + list gap
+const WORK_GAP = 18; // Work -> first name, keep in sync with --info-top
+// top of name i inside the open list, measured from the Work label's top
+const nameTop = (i) => LINE + WORK_GAP + i * ROW_STEP;
 
 const app = document.getElementById("app");
 const work = document.getElementById("work");
@@ -253,7 +256,7 @@ function render() {
   // With a project selected the list opens upwards so that the project
   // name stays on the menu row.
   workList.style.top =
-    open && selected !== null ? `${-(selected + 1) * ROW_STEP}px` : "0px";
+    open && selected !== null ? `${-nameTop(selected)}px` : "0px";
 
   // Info
   info.classList.toggle("is-open", state.info);
@@ -267,8 +270,8 @@ function render() {
   thumbs.classList.toggle("is-selected", isSelectedRow);
   if (open && hovered !== null && hovered !== selected) {
     // Follow the hovered name: its bottom edge + 8px
-    const listTop = selected !== null ? -(selected + 1) * ROW_STEP : 0;
-    const nameBottom = listTop + (hovered + 1) * ROW_STEP + LINE;
+    const listTop = selected !== null ? -nameTop(selected) : 0;
+    const nameBottom = listTop + nameTop(hovered) + LINE;
     thumbs.style.setProperty("--thumb-top", `calc(${nameBottom}px + var(--thumb-gap-preview))`);
   } else {
     thumbs.style.removeProperty("--thumb-top");
