@@ -169,12 +169,36 @@ function closeWork() {
   render();
 }
 
+/* Choosing a name: the name glides from its place in the list onto the
+   menu row, and the previewed thumbnails glide to their selected place
+   (measure before, measure after, animate the difference). */
+const MORPH_MS = 550;
+
+function morph(el, from) {
+  const to = el.getBoundingClientRect();
+  const dx = from.left - to.left;
+  const dy = from.top - to.top;
+  if (reduceMotion.matches || (Math.abs(dx) < 0.5 && Math.abs(dy) < 0.5)) return;
+  el.animate(
+    [{ transform: `translate(${dx}px, ${dy}px)` }, { transform: "none" }],
+    { duration: MORPH_MS, easing: "cubic-bezier(0.45, 0.05, 0.2, 1)" }
+  );
+}
+
 function selectProject(index) {
+  const nameFrom = itemButtons[index].getBoundingClientRect();
+  const previewing = thumbs.classList.contains("is-visible") &&
+    thumbs.dataset.index === String(index);
+  const thumbsFrom = previewing ? thumbs.getBoundingClientRect() : null;
+
   state.selected = index;
   state.open = false;
   state.hovered = null;
   state.info = false;
   render();
+
+  morph(workCurrent, nameFrom);
+  if (thumbsFrom) morph(thumbs, thumbsFrom);
 }
 
 const mobile = window.matchMedia("(max-width: 600px)");
@@ -278,6 +302,9 @@ infoLabel.addEventListener("click", () => {
 /* ---------- Thumbnails ---------- */
 
 function renderThumbs(index, interactive) {
+  // Same project, now clickable: keep the loaded pictures (no reload flash)
+  const reuse = thumbs.dataset.index === String(index) ? [...thumbs.children] : [];
+  thumbs.dataset.index = index;
   thumbs.replaceChildren();
   const photos = photosOf(index);
   // Sizes for the CSS that places the row (desktop) or column (mobile):
@@ -302,7 +329,9 @@ function renderThumbs(index, interactive) {
       el.addEventListener("click", () => openViewer(i));
     }
     el.style.setProperty("--r", photo.r);
-    if (!photo.placeholder) el.appendChild(imageEl(photo.thumb, ""));
+    const old = reuse[i] && reuse[i].querySelector("img");
+    if (old) el.appendChild(old);
+    else if (!photo.placeholder) el.appendChild(imageEl(photo.thumb, ""));
     thumbs.appendChild(el);
   });
 }
