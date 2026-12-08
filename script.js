@@ -219,7 +219,7 @@ const COLOR_MS = 400; // names going grey / back to black
 let leaving = null; // thumbnails fading before the list moves
 let returning = null; // timer: list gliding back to Work
 
-function backToWork() {
+function backToWork(then = () => {}) {
   const project = state.selected;
   const glideList = () => {
     leaving = null;
@@ -238,11 +238,13 @@ function backToWork() {
         work.classList.add("is-settling");
         render();
         setTimeout(() => work.classList.remove("is-settling"), COLOR_MS);
+        then();
       }, MORPH_MS);
     }
     render();
     thumbs.getAnimations().forEach((a) => a.cancel());
     morph(workList, listFrom);
+    if (reduceMotion.matches) then();
   };
 
   if (leaving || reduceMotion.matches || !thumbs.classList.contains("is-visible")) {
@@ -275,6 +277,7 @@ workLabel.addEventListener("click", () => {
 workCurrent.addEventListener("click", toggleWork);
 
 document.addEventListener("click", (event) => {
+  if (tidying) return; // Info is putting Work away itself
   if (state.open && !work.contains(event.target)) closeWork();
 });
 
@@ -298,6 +301,14 @@ let scrollIdle = null;     // after settling: hide the rest of the list
 let revealing = null;
 const HIDE_AFTER_MS = 1000; // pause after the list settles before the rest fades
 const REVEAL_MS = 300;
+
+// The rest of the list (faded away after scrolling) comes back with a fade
+function revealList() {
+  if (reduceMotion.matches) return;
+  work.classList.add("is-revealing");
+  clearTimeout(revealing);
+  revealing = setTimeout(() => work.classList.remove("is-revealing"), REVEAL_MS);
+}
 
 function canScrollProjects() {
   return mobile.matches && state.photo === null && !state.info &&
@@ -324,11 +335,7 @@ function beginScroll() {
     state.open = true;
     state.hovered = null;
     render();
-    if (!reduceMotion.matches) {
-      work.classList.add("is-revealing");
-      clearTimeout(revealing);
-      revealing = setTimeout(() => work.classList.remove("is-revealing"), REVEAL_MS);
-    }
+    revealList();
   }
   dragging = true; // from here the finger places the list
   scrollPos = work.getBoundingClientRect().top - workList.getBoundingClientRect().top;
@@ -441,7 +448,6 @@ document.addEventListener("wheel", (event) => {
 
 /* ---------- Info ---------- */
 
-const TIDY_MS = 250;
 let tidying = false;
 
 function openInfo() {
@@ -451,30 +457,33 @@ function openInfo() {
   render();
 }
 
-/* Mobile, with a project chosen (or the list open): first tidy Work away
-   (thumbnails and the list fade, Work comes back on the row), then Info
-   opens. */
+/* Mobile, with a project chosen (or the list open): first put Work back.
+   The list glides down until Work is on the row (as when Work is tapped),
+   the other names fade, and only then Info opens. */
 function tidyThenOpenInfo() {
   tidying = true;
   clearTimeout(scrollIdle);
-  const fade = (els, from, to) =>
-    els.map((el) => el.animate([{ opacity: from }, { opacity: to }], {
-      duration: TIDY_MS, easing: EASE_GLIDE, fill: "forwards",
-    }));
-  const out = fade([workList, thumbs], 1, 0);
-  out[0].finished.then(() => {
-    state.selected = null;
+  const done = () => {
+    tidying = false;
+    if (state.photo === null) openInfo();
+  };
+  const closeList = () => {
+    if (!state.open) return done();
+    fadeNextClose = true;
     state.open = false;
     state.hovered = null;
     render();
-    out.forEach((a) => a.cancel());
-    const back = fade([workList], 0, 1);
-    back[0].finished.then(() => {
-      back.forEach((a) => a.cancel());
-      tidying = false;
-      openInfo();
-    });
-  });
+    setTimeout(done, OUT_MS);
+  };
+  if (state.selected === null) return closeList();
+  if (!state.open) {
+    // the list was put away after scrolling: bring it back first
+    state.open = true;
+    state.hovered = null;
+    render();
+    revealList();
+  }
+  backToWork(closeList);
 }
 
 infoLabel.addEventListener("click", () => {
