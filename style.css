@@ -763,10 +763,9 @@ body {
     touch-action: none;   /* swipes step through projects instead of scrolling */
   }
 
-  .work {
-    width: auto;
-  }
-
+  /* .work keeps its 147px width here too: with width auto its box was 0
+     wide (the list inside is absolutely placed), and iPhone Safari then
+     drew nothing of it, because the menu is blended as a whole */
 
   .work-list {
     width: auto;
