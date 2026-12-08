@@ -393,7 +393,7 @@ body {
 
 .viewer-count,
 .viewer-back {
-  animation: intro-fade 450ms var(--ease-glide) 150ms backwards;
+  animation: intro-fade 320ms var(--ease-glide) 100ms backwards;
 }
 
 .flyer {

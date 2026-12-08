@@ -175,6 +175,7 @@ function closeWork() {
    other names go only once that is done. */
 const MORPH_MS = 550;
 const EASE_GLIDE = "cubic-bezier(0.45, 0.05, 0.2, 1)";
+const FLY_MS = 400; // thumbnail <-> viewer
 
 function morph(el, from) {
   const to = el.getBoundingClientRect();
@@ -381,7 +382,7 @@ function renderThumbs(index, interactive) {
 /* ---------- Viewer ---------- */
 
 /* Thumbnail <-> viewer: a copy of the picture flies between the two
-   places (same curve and length as the other glides). */
+   places (same curve as the other glides, a little quicker). */
 let flight = null;
 
 function fly(src, from, to, done) {
@@ -406,7 +407,7 @@ function fly(src, from, to, done) {
       },
       { transform: "none" },
     ],
-    { duration: MORPH_MS, easing: EASE_GLIDE }
+    { duration: FLY_MS, easing: EASE_GLIDE }
   );
   const end = () => {
     if (flight !== current) return;
@@ -559,7 +560,7 @@ function render() {
     if (chosen && selected !== null && !reduceMotion.matches) {
       // The whole list glides until the chosen name is on the row (its
       // thumbnails glide too, see selectProject); then Work and the other
-      // names go (back up, or at once if the list was opened from a project).
+      // names go back up.
       const button = itemButtons[selected];
       button.classList.add("is-staying");
       const dy = work.getBoundingClientRect().top - button.getBoundingClientRect().top;
@@ -571,7 +572,7 @@ function render() {
       const lines = [workLabel, ...itemButtons].filter((line) => line !== button);
       workClosing = setTimeout(() => {
         work.classList.remove("is-holding");
-        const out = quiet ? null : animateOut(work, lines, finish);
+        const out = animateOut(work, lines, finish);
         if (out === null) finish();
         else workClosing = out;
       }, MORPH_MS);
