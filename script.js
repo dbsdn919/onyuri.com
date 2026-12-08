@@ -151,7 +151,8 @@ const itemButtons = PROJECTS.map((project, index) => {
     state.hovered = index;
     render();
   });
-  button.addEventListener("click", () => selectProject(index));
+  // keyboard "click" (Enter/Space) has no pointer: detail is 0
+  button.addEventListener("click", (event) => selectProject(index, event.detail === 0));
   li.appendChild(button);
   workItems.appendChild(li);
   return button;
@@ -195,7 +196,10 @@ function morph(el, from, duration = MORPH_MS) {
   );
 }
 
-function selectProject(index) {
+let focusCurrent = false; // keyboard choice: focus the name once it is on the row
+
+function selectProject(index, byKeyboard = false) {
+  focusCurrent = byKeyboard;
   const previewing = thumbs.classList.contains("is-visible") &&
     thumbs.dataset.index === String(index);
   const thumbsFrom = previewing ? thumbs.getBoundingClientRect() : null;
@@ -311,7 +315,7 @@ function revealList() {
 }
 
 function canScrollProjects() {
-  return mobile.matches && state.photo === null && !state.info &&
+  return mobile.matches && state.photo === null && !state.info && !tidying &&
     (state.open || state.selected !== null);
 }
 
@@ -470,7 +474,9 @@ function tidyThenOpenInfo() {
       duration: TIDY_MS, easing: EASE_GLIDE, fill: "forwards",
     }));
   const out = fade([thumbs, workList], 1, 0);
-  out[0].finished.then(() => {
+  // (also if a fade gets cancelled: Info must still open in the end)
+  const next = (anims, fn) => anims[0].finished.then(fn, fn);
+  next(out, () => {
     state.selected = null;
     state.open = false;
     state.hovered = null;
@@ -478,7 +484,7 @@ function tidyThenOpenInfo() {
     render();
     out.forEach((a) => a.cancel());
     const back = fade([workList], 0, 1);
-    back[0].finished.then(() => {
+    next(back, () => {
       back.forEach((a) => a.cancel());
       tidying = false;
       if (state.photo === null) openInfo();
@@ -546,8 +552,12 @@ function renderThumbs(index, interactive) {
     const sum = photos.reduce((s, p) => s + (sumKey === "r" ? p.r : 1 / p.r), 0);
     return `calc((${room} - ${photos.length - 1} * var(--thumb-gap)) / ${sum})`;
   }).join(", ");
-  thumbs.style.setProperty("--fit-h", `min(9.7146vw, ${fits("r", "100vw - 120px")})`);
-  thumbs.style.setProperty("--fit-w", `min(28.9199vw, ${fits("inv", "100vh - 28px")})`);
+  // Desktop rows also stay 14px above the bottom on a short screen (a
+  // phone on its side): they start this far below the screen's middle.
+  const below = nameTop(PROJECTS.length - 1) + LINE + 8 - 9; // --thumb-top, --row-top
+  thumbs.style.setProperty("--fit-h",
+    `min(9.7146vw, calc(50 * var(--vh) - ${below + 14}px), ${fits("r", "100vw - 120px")})`);
+  thumbs.style.setProperty("--fit-w", `min(28.9199vw, ${fits("inv", "100 * var(--vh) - 28px")})`);
 })();
 
 /* ---------- Viewer ---------- */
@@ -662,7 +672,12 @@ function closeViewer() {
   render();
 
   const thumb = thumbs.children[i];
-  if (!shown || !thumb || reduceMotion.matches) return;
+  // focus goes back to the thumbnail of the photo that was open
+  const refocus = () => thumb && thumb.focus({ preventScroll: true });
+  if (!shown || !thumb || reduceMotion.matches) {
+    refocus();
+    return;
+  }
   // the viewer stays (clear, photo hidden) while 1/n and Back fade out
   viewer.classList.add("is-leaving");
   thumb.style.visibility = "hidden";
@@ -674,6 +689,7 @@ function closeViewer() {
     viewer.classList.remove("is-leaving");
     thumb.style.visibility = "";
     fades.forEach((a) => a.cancel());
+    if (state.photo === null) refocus();
   });
 }
 
@@ -878,6 +894,12 @@ function render() {
   work.classList.toggle("is-returning", returning !== null || leaving !== null);
   workLabel.setAttribute("aria-expanded", String(open));
   workCurrent.textContent = selected !== null ? PROJECTS[selected].name : "";
+  // the chosen name in the list keeps focus while it glides; once the list
+  // has gone, focus moves to the same name on the row
+  if (focusCurrent && workClosing === null && selected !== null && !open) {
+    focusCurrent = false;
+    workCurrent.focus({ preventScroll: true });
+  }
 
   const active = hovered !== null ? hovered : selected;
   itemButtons.forEach((button, i) => {

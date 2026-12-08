@@ -7,6 +7,10 @@
 
 :root {
   --text: #000;
+
+  /* Screen height. iPhone Safari counts the part behind its toolbars in
+     vh; svh is the height that is really visible (vh where unsupported). */
+  --vh: 1vh;
   /* Desktop #c4c4c4 (Figma). #d9d9d9 would vanish over the #d9d9d9 placeholder
      thumbnails that sit behind the list; mobile keeps #d9d9d9 (no overlap). */
   --muted: #c4c4c4;
@@ -17,7 +21,7 @@
   --list-gap: 3px;     /* Work list item gap */
 
   /* Menu row: top of text at y=484 when the frame is 982 high */
-  --row-top: calc(50vh - 9px);   /* keeps the text centred on the same line as in Figma */
+  --row-top: calc(50 * var(--vh) - 9px);   /* keeps the text centred on the same line as in Figma */
   --work-x: 50vw;                  /* x = 756  */
   --info-x: 70.5654vw;             /* x = 1066.95 */
   --logo-x: 60px;
@@ -40,11 +44,21 @@
   /* 52.748vw at the Figma width; narrower windows keep more of their
      width for the photo (side margins shrink to 40px at 601px) instead
      of shrinking it in proportion. Height still caps it. */
-  --viewer-w: min(max(52.748vw, calc(30.4vw + 338px)), calc(64.974vh * 1.25));
+  /* On very short screens (a phone on its side) the photo also leaves
+     room for 1/n and Back underneath. */
+  --viewer-w: min(max(52.748vw, calc(30.4vw + 338px)), calc(64.974 * var(--vh) * 1.25),
+    calc((100 * var(--vh) - 177px) * 1.25));
+  --viewer-h: calc(var(--viewer-w) / 1.25);
   --viewer-gap: 20.38px;
   --viewer-ratio: 797.549 / 638.04;
   --count-tracking: 0.2em;         /* 2.8px at 14px */
   --back-bottom: 40px;             /* Figma 40.56 / mobile 41.24, unified */
+}
+
+@supports (height: 1svh) {
+  :root {
+    --vh: 1svh;
+  }
 }
 
 *,
@@ -102,7 +116,7 @@ button {
 
 #app {
   position: relative;
-  min-height: 100vh;
+  min-height: calc(100 * var(--vh));
   overflow: hidden;
 }
 
@@ -510,9 +524,13 @@ body {
   letter-spacing: var(--count-tracking);
 }
 
-/* Back sits near the bottom of the screen */
+/* Back sits near the bottom of the screen; on a short screen (a phone on
+   its side) it goes just under 1/n instead of over it */
 .viewer-back {
-  bottom: var(--back-bottom);
+  top: max(
+    calc(100% - var(--back-bottom) - var(--line)),
+    calc(50% + var(--viewer-h) / 2 + var(--viewer-gap) + var(--line) + var(--info-top))
+  );
 }
 
 .viewer-open .logo,
@@ -733,6 +751,7 @@ body {
     /* Viewer: 374 x 321.6, 14px side margins */
     --viewer-w: calc(100vw - 28px);
     --viewer-ratio: 374 / 321.6;
+    --viewer-h: calc(var(--viewer-w) * 321.6 / 374);
     --viewer-gap: 16.76px;
     --count-tracking: 0.15em;       /* 2.1px at 14px */
   }
@@ -802,7 +821,7 @@ body {
     top: min(
       calc(var(--row-top) + var(--line) + var(--thumb-under-name)
         - var(--thumb-w) * var(--pre-inv, 1.6) - var(--pre-n, 2) * var(--thumb-gap)),
-      calc(100vh - 14px - var(--thumb-w) * var(--sum-inv, 4) - (var(--count, 5) - 1) * var(--thumb-gap))
+      calc(100 * var(--vh) - 14px - var(--thumb-w) * var(--sum-inv, 4) - (var(--count, 5) - 1) * var(--thumb-gap))
     );
   }
 }
