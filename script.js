@@ -306,6 +306,18 @@ function renderThumbs(index, interactive) {
   });
 }
 
+/* The same thumbnail size for every project: each project's row (or
+   mobile column) must fit, so the size is the smallest that fits them all. */
+(function fitThumbs() {
+  const fits = (sumKey, room) => PROJECTS.map((_, i) => {
+    const photos = photosOf(i);
+    const sum = photos.reduce((s, p) => s + (sumKey === "r" ? p.r : 1 / p.r), 0);
+    return `calc((${room} - ${photos.length - 1} * var(--thumb-gap)) / ${sum})`;
+  }).join(", ");
+  thumbs.style.setProperty("--fit-h", `min(9.7146vw, ${fits("r", "100vw - 120px")})`);
+  thumbs.style.setProperty("--fit-w", `min(28.9199vw, ${fits("inv", "100vh - 28px")})`);
+})();
+
 /* ---------- Viewer ---------- */
 
 function openViewer(i) {

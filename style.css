@@ -311,12 +311,10 @@ body {
   pointer-events: none;
 }
 
-/* A row too long for the screen shrinks so it fits between 60px margins */
+/* One thumbnail height for every project: the Figma height, or less when
+   the longest row would not fit between 60px margins (set in script.js) */
 .thumbs {
-  --thumb-h: min(
-    9.7146vw,
-    calc((100vw - 120px - (var(--count, 5) - 1) * var(--thumb-gap)) / var(--sum, 6.25))
-  );
+  --thumb-h: var(--fit-h, 9.7146vw);
 }
 
 .thumbs.is-visible {
@@ -477,12 +475,10 @@ body {
     text-align: right;
   }
 
-  /* A column too long for the screen narrows so it fits between 14px margins */
+  /* One thumbnail width for every project: the Figma width, or less when
+     the longest column would not fit between 14px margins (set in script.js) */
   .thumbs {
-    --thumb-w: min(
-      28.9199vw,
-      calc((100vh - 28px - (var(--count, 5) - 1) * var(--thumb-gap)) / var(--sum-inv, 4))
-    );
+    --thumb-w: var(--fit-w, 28.9199vw);
   }
 
   .thumb {
