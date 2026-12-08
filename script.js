@@ -62,10 +62,6 @@ const itemButtons = PROJECTS.map((project, index) => {
     state.hovered = index;
     render();
   });
-  button.addEventListener("mouseleave", () => {
-    state.hovered = null;
-    render();
-  });
   button.addEventListener("focus", () => {
     state.hovered = index;
     render();
@@ -74,6 +70,13 @@ const itemButtons = PROJECTS.map((project, index) => {
   li.appendChild(button);
   workItems.appendChild(li);
   return button;
+});
+
+// Leaving the whole list (not a single name) clears the highlight, so
+// moving between names never flickers.
+workItems.addEventListener("mouseleave", () => {
+  state.hovered = null;
+  render();
 });
 
 function openWork() {
