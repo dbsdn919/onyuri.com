@@ -696,7 +696,9 @@ function showHint(event) {
   const left = onLeftHalf(event);
   viewerPhoto.classList.toggle("is-left", left);
   if (!canHover.matches) return;
-  viewerHint.textContent = left ? "\u2190 Prev" : "Next \u2192";
+  // the word stays centred on the pointer; the arrow hangs outside it
+  viewerHint.textContent = left ? "Prev" : "Next";
+  viewerHint.classList.toggle("is-prev", left);
   viewerHint.classList.add("is-shown"); // shown first, so its width can be measured
   // the word stands in for the pointer: centred on it
   const x = event.clientX - viewerHint.offsetWidth / 2;
