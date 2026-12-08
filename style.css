@@ -501,12 +501,12 @@ body {
 /* ---------- Intro animation (first load) ---------- */
 
 /*
-  On Yuri fades in and, at the same time, "Photographer" fades in where
-  Info sits. Photographer then fades away, and Work and Info fade in.
+  On Yuri is simply there (no animation). At the start "Photographer"
+  fades in where Info sits. Photographer then fades away, and Work and Info fade in.
   No movement, only opacity, all on the same slow ease-in-out curve.
   About 2.3s in all.
 
-    90ms    On Yuri + Photographer in (850ms)
+    90ms    Photographer in (850ms)
     1180ms  Photographer out (450ms)
     1630ms  Work + Info in (670ms)
 */
@@ -538,17 +538,12 @@ body {
   animation: intro-tag 1540ms var(--ease-glide) 90ms both;
 }
 
-.logo {
-  animation: intro-fade 850ms var(--ease-glide) 90ms backwards;
-}
-
 .work,
 .info {
   animation: intro-fade 670ms var(--ease-glide) 1630ms backwards;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .logo,
   .work,
   .info {
     animation: none;
