@@ -482,6 +482,12 @@ body {
   animation: none;
 }
 
+/* a list opened from a chosen project appears and goes without motion */
+.work.is-quiet.is-open .work-label,
+.work.is-quiet.is-open .work-items button {
+  animation: none;
+}
+
 @keyframes reveal-out {
   from { opacity: 1; transform: none; }
   to   { opacity: 0; transform: translateY(-10px); }

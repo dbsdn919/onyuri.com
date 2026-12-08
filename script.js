@@ -369,10 +369,8 @@ let workClosing = null; // timer while Work is closing
 let infoClosing = null; // timer while Info is closing
 
 function animateOut(el, lines, done) {
-  if (reduceMotion.matches || lines.length === 0) {
-    done();
-    return null;
-  }
+  // no motion: the caller's render goes straight to the closed state
+  if (reduceMotion.matches || lines.length === 0) return null;
   lines.forEach((line, k) => line.style.setProperty("--o", lines.length - 1 - k));
   el.classList.add("is-closing");
   return setTimeout(done, OUT_MS + OUT_STAGGER * (lines.length - 1));
@@ -398,6 +396,8 @@ function render() {
   if (open && !wasOpen) {
     cancelWorkClose();
     work.classList.remove("is-arriving");
+    // Opened from a chosen project: no motion, opening or closing
+    work.classList.toggle("is-quiet", selected !== null);
     // The name already on the row when the list opens stays put; only the
     // others are revealed. Fixed at opening so a later swipe doesn't replay it.
     itemButtons.forEach((button, i) => button.classList.toggle("is-anchor", i === selected));
@@ -409,9 +409,10 @@ function render() {
     const lines = [workLabel, ...itemButtons].filter((line) => line !== stay);
     itemButtons.forEach((button) => button.classList.remove("is-anchor"));
     if (stay) stay.classList.add("is-staying");
-    workClosing = animateOut(work, lines, () => {
+    const quiet = work.classList.contains("is-quiet");
+    workClosing = animateOut(work, quiet ? [] : lines, () => {
       cancelWorkClose();
-      if (chosen) work.classList.add("is-arriving");
+      if (chosen && !quiet) work.classList.add("is-arriving");
       render();
     });
   }
