@@ -23,7 +23,7 @@
   --logo-x: 60px;
 
   /* Thumbnails: 183.606 x 146.885, gap 13.566 */
-  --thumb-w: 12.1433vw;
+  --thumb-h: 9.7146vw;              /* 146.885 high; width follows the photo */
   --thumb-gap: 0.8972vw;
   /* Hover preview: 8px under the hovered name (Jeonghoon: y = 565).
      Thumbnails sit behind the Work text, so later names may overlap them.
@@ -303,12 +303,20 @@ body {
   /* the third thumbnail lines up with Work; a longer row is pulled left
      so it ends 60px from the right edge (same margin as On Yuri) */
   left: min(
-    calc(var(--work-x) - 2 * (var(--thumb-w) + var(--thumb-gap))),
-    calc(100vw - 60px - var(--count, 5) * var(--thumb-w) - (var(--count, 5) - 1) * var(--thumb-gap))
+    calc(var(--work-x) - var(--thumb-h) * var(--pre, 2.5) - var(--pre-n, 2) * var(--thumb-gap)),
+    calc(100vw - 60px - var(--thumb-h) * var(--sum, 6.25) - (var(--count, 5) - 1) * var(--thumb-gap))
   );
   display: none;
   gap: var(--thumb-gap);
   pointer-events: none;
+}
+
+/* A row too long for the screen shrinks so it fits between 60px margins */
+.thumbs {
+  --thumb-h: min(
+    9.7146vw,
+    calc((100vw - 120px - (var(--count, 5) - 1) * var(--thumb-gap)) / var(--sum, 6.25))
+  );
 }
 
 .thumbs.is-visible {
@@ -321,8 +329,9 @@ body {
 
 .thumb {
   display: block;
-  width: var(--thumb-w);
-  aspect-ratio: 183.606 / 146.885;
+  flex: none;
+  height: var(--thumb-h);
+  aspect-ratio: var(--r, 1.25);
   background: var(--placeholder);
   overflow: hidden;
 }
@@ -412,7 +421,6 @@ body {
     --work-x: 56.7164vw;            /* x = 228 */
 
     /* Thumbnails: a column left of the list, 116.258 x 93.006, gap 4.757 */
-    --thumb-w: 28.9199vw;
     --thumb-gap: 1.1834vw;
     --thumb-x: 25.1790vw;           /* x = 101.22 */
     --thumb-under-name: 1.76px;     /* third thumbnail starts at y = 446.76 */
@@ -469,6 +477,19 @@ body {
     text-align: right;
   }
 
+  /* A column too long for the screen narrows so it fits between 14px margins */
+  .thumbs {
+    --thumb-w: min(
+      28.9199vw,
+      calc((100vh - 28px - (var(--count, 5) - 1) * var(--thumb-gap)) / var(--sum-inv, 4))
+    );
+  }
+
+  .thumb {
+    width: var(--thumb-w);
+    height: auto;
+  }
+
   .thumbs,
   .thumbs.is-selected {
     flex-direction: column;
@@ -477,8 +498,8 @@ body {
        column is pulled up so it ends 14px above the bottom edge */
     top: min(
       calc(var(--row-top) + var(--line) + var(--thumb-under-name)
-        - 2 * (var(--thumb-w) * 0.8 + var(--thumb-gap))),
-      calc(100vh - 14px - var(--count, 5) * var(--thumb-w) * 0.8 - (var(--count, 5) - 1) * var(--thumb-gap))
+        - var(--thumb-w) * var(--pre-inv, 1.6) - var(--pre-n, 2) * var(--thumb-gap)),
+      calc(100vh - 14px - var(--thumb-w) * var(--sum-inv, 4) - (var(--count, 5) - 1) * var(--thumb-gap))
     );
   }
 }

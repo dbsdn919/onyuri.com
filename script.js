@@ -1,5 +1,6 @@
 /*
-  Projects. Photos are WebP files named in order, without extension:
+  Projects. Photos are WebP files named in order, without extension (n),
+  with their width / height ratio (r) so thumbnails keep the original shape:
   images/<folder>/<name>-2400.webp and -1200.webp (viewer, picked by screen
   size) and images/<folder>/thumb/<name>.webp (480px thumbnails).
   A project without photos shows grey placeholders, as in the Figma file.
@@ -8,22 +9,51 @@ const PROJECTS = [
   {
     name: "Arya",
     folder: "arya",
-    photos: ["arya_01", "arya_02", "arya_03", "arya_04", "arya_05", "arya_06", "arya_07"],
+    photos: [
+      { n: "arya_01", r: 1.25 },
+      { n: "arya_02", r: 1.5 },
+      { n: "arya_03", r: 1.5 },
+      { n: "arya_04", r: 1.25 },
+      { n: "arya_05", r: 1.5 },
+      { n: "arya_06", r: 1.5 },
+      { n: "arya_07", r: 1.5 },
+    ],
   },
   {
     name: "Eojin",
     folder: "eojin",
-    photos: ["eojin_00", "eojin_01", "eojin_02", "eojin_03", "eojin_04", "eojin_05", "eojin_06"],
+    photos: [
+      { n: "eojin_00", r: 1.5 },
+      { n: "eojin_01", r: 0.75 },
+      { n: "eojin_02", r: 1.5 },
+      { n: "eojin_03", r: 1.5 },
+      { n: "eojin_04", r: 0.8 },
+      { n: "eojin_05", r: 1.5 },
+      { n: "eojin_06", r: 1.5 },
+    ],
   },
   {
     name: "Jeonghoon",
     folder: "jeonghoon",
-    photos: ["jeonghoon_01", "jeonghoon_02", "jeonghoon_03", "jeonghoon_04"],
+    photos: [
+      { n: "jeonghoon_01", r: 1.25 },
+      { n: "jeonghoon_02", r: 1.25 },
+      { n: "jeonghoon_03", r: 1.25 },
+      { n: "jeonghoon_04", r: 1.25 },
+    ],
   },
   {
     name: "Jinyoung",
     folder: "jinyoung",
-    photos: ["jinyoung_01", "jinyoung_02", "jinyoung_03", "jinyoung_04", "jinyoung_05", "jinyoung_06", "jinyoung_07"],
+    photos: [
+      { n: "jinyoung_01", r: 1.5 },
+      { n: "jinyoung_02", r: 1.25 },
+      { n: "jinyoung_03", r: 1.25 },
+      { n: "jinyoung_04", r: 1.5 },
+      { n: "jinyoung_05", r: 1.25 },
+      { n: "jinyoung_06", r: 1.6725 },
+      { n: "jinyoung_07", r: 0.8 },
+    ],
   },
 ];
 
@@ -59,12 +89,13 @@ const state = {
 function photosOf(index) {
   const project = PROJECTS[index];
   if (project.photos.length === 0) {
-    return Array.from({ length: PLACEHOLDER_COUNT }, () => null);
+    return Array.from({ length: PLACEHOLDER_COUNT }, () => ({ placeholder: true, r: 1.25 }));
   }
-  return project.photos.map((name) => ({
-    full: `images/${project.folder}/${name}-2400.webp`,
-    mid: `images/${project.folder}/${name}-1200.webp`,
-    thumb: `images/${project.folder}/thumb/${name}.webp`,
+  return project.photos.map(({ n, r }) => ({
+    r,
+    full: `images/${project.folder}/${n}-2400.webp`,
+    mid: `images/${project.folder}/${n}-1200.webp`,
+    thumb: `images/${project.folder}/thumb/${n}.webp`,
   }));
 }
 
@@ -93,7 +124,7 @@ const viewerSrcset = (photo) => `${photo.mid} 1200w, ${photo.full} 2400w`;
 /* Fetch the small thumbnails of every project once the page is idle, so
    hovering a name shows its row straight away. */
 function preloadThumbs() {
-  PROJECTS.forEach((_, i) => photosOf(i).forEach((photo) => photo && (new Image().src = photo.thumb)));
+  PROJECTS.forEach((_, i) => photosOf(i).forEach((photo) => !photo.placeholder && (new Image().src = photo.thumb)));
 }
 (window.requestIdleCallback || ((fn) => setTimeout(fn, 800)))(preloadThumbs);
 
@@ -153,7 +184,16 @@ function toggleWork() {
   state.open ? closeWork() : openWork();
 }
 
-workLabel.addEventListener("click", toggleWork);
+workLabel.addEventListener("click", () => {
+  // With a project chosen, Work goes back to the plain list
+  if (state.selected !== null && state.open) {
+    state.selected = null;
+    state.hovered = null;
+    render();
+    return;
+  }
+  toggleWork();
+});
 workCurrent.addEventListener("click", toggleWork);
 
 document.addEventListener("click", (event) => {
@@ -239,7 +279,19 @@ infoLabel.addEventListener("click", () => {
 function renderThumbs(index, interactive) {
   thumbs.replaceChildren();
   const photos = photosOf(index);
-  thumbs.style.setProperty("--count", photos.length);
+  // Sizes for the CSS that places the row (desktop) or column (mobile):
+  // sums of width/height ratios, so each thumbnail keeps its own shape.
+  const sum = (list, f) => list.reduce((s, p) => s + f(p), 0);
+  const pre = photos.slice(0, 2);
+  const props = {
+    "--count": photos.length,
+    "--pre-n": pre.length,
+    "--pre": sum(pre, (p) => p.r),
+    "--sum": sum(photos, (p) => p.r),
+    "--pre-inv": sum(pre, (p) => 1 / p.r),
+    "--sum-inv": sum(photos, (p) => 1 / p.r),
+  };
+  Object.entries(props).forEach(([k, v]) => thumbs.style.setProperty(k, v));
   photos.forEach((photo, i) => {
     const el = document.createElement(interactive ? "button" : "div");
     el.className = "thumb";
@@ -248,7 +300,8 @@ function renderThumbs(index, interactive) {
       el.setAttribute("aria-label", `${PROJECTS[index].name} ${i + 1}`);
       el.addEventListener("click", () => openViewer(i));
     }
-    if (photo) el.appendChild(imageEl(photo.thumb, ""));
+    el.style.setProperty("--r", photo.r);
+    if (!photo.placeholder) el.appendChild(imageEl(photo.thumb, ""));
     thumbs.appendChild(el);
   });
 }
@@ -348,13 +401,13 @@ function render() {
     const photos = photosOf(selected);
     const photo = photos[state.photo];
     viewerPhoto.replaceChildren();
-    if (photo) {
+    if (!photo.placeholder) {
       viewerPhoto.appendChild(
         imageEl(photo.mid, `${PROJECTS[selected].name} ${state.photo + 1}`, viewerSrcset(photo))
       );
       // warm the cache for the next photo (same size the browser would pick)
       const next = photos[(state.photo + 1) % photos.length];
-      if (next) {
+      if (!next.placeholder) {
         const pre = new Image();
         pre.sizes = VIEWER_SIZES;
         pre.srcset = viewerSrcset(next);
