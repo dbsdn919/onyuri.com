@@ -99,7 +99,7 @@ function photosOf(index) {
   }));
 }
 
-const VIEWER_SIZES = "(max-width: 600px) 100vw, 53vw";
+const VIEWER_SIZES = "(max-width: 767px) 100vw, 53vw";
 
 function imageEl(src, alt, srcset) {
   const img = document.createElement("img");
@@ -210,7 +210,7 @@ function selectProject(index) {
   if (thumbsFrom) morph(thumbs, thumbsFrom);
 }
 
-const mobile = window.matchMedia("(max-width: 600px)");
+const mobile = window.matchMedia("(max-width: 767px)");
 
 /* From a chosen project back to the plain list: the thumbnails fade
    out first, then the list glides down until Work is on the row. */
@@ -546,7 +546,7 @@ function renderThumbs(index, interactive) {
     const sum = photos.reduce((s, p) => s + (sumKey === "r" ? p.r : 1 / p.r), 0);
     return `calc((${room} - ${photos.length - 1} * var(--thumb-gap)) / ${sum})`;
   }).join(", ");
-  thumbs.style.setProperty("--fit-h", `min(9.7146vw, ${fits("r", "100vw - 120px")})`);
+  thumbs.style.setProperty("--fit-h", `min(9.7146 * var(--u), ${fits("r", "var(--canvas) - 120px")})`);
   thumbs.style.setProperty("--fit-w", `min(28.9199vw, ${fits("inv", "100vh - 28px")})`);
 })();
 
