@@ -267,8 +267,12 @@ body {
 }
 
 @media (hover: hover) and (min-width: 601px) {
-  /* Back and project names: arrow before the text, the text itself stays put */
-  .viewer-back:hover::before,
+  /* Back: bold on hover */
+  .viewer-back:hover {
+    font-weight: 700;
+  }
+
+  /* Project names: arrow before the text, the text itself stays put */
   .work-items button:hover::after {
     content: "\2192";
     position: absolute;
