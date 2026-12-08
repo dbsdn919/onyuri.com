@@ -415,6 +415,29 @@ body {
   overflow: hidden;
 }
 
+/* Prev / Next beside the pointer; drawn inverted and blended by
+   difference so it reads black on white and stays visible on the photo */
+.viewer-hint {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 1;
+  display: none;
+  color: #fff;
+  mix-blend-mode: difference;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.viewer-hint.is-shown {
+  display: block;
+}
+
+.viewer.is-leaving .viewer-hint,
+.viewer.is-landing .viewer-hint {
+  display: none;
+}
+
 .viewer-photo.is-left {
   cursor: w-resize;           /* left half: previous */
 }

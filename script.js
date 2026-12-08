@@ -650,6 +650,7 @@ function openViewer(i) {
 }
 
 function closeViewer() {
+  viewerHint.classList.remove("is-shown");
   const i = state.photo;
   const shown = [...viewerPhoto.querySelectorAll("img")]
     .reverse()
@@ -687,9 +688,21 @@ const onLeftHalf = (event) => {
   const r = viewerPhoto.getBoundingClientRect();
   return event.clientX < r.left + r.width / 2;
 };
-viewerPhoto.addEventListener("mousemove", (event) => {
-  viewerPhoto.classList.toggle("is-left", onLeftHalf(event));
-});
+// "Prev" / "Next" follows the pointer, just right of it (mouse only)
+const viewerHint = document.getElementById("viewer-hint");
+
+function showHint(event) {
+  const left = onLeftHalf(event);
+  viewerPhoto.classList.toggle("is-left", left);
+  if (!canHover.matches) return;
+  viewerHint.textContent = left ? "Prev" : "Next";
+  viewerHint.style.transform = `translate(${event.clientX + 16}px, ${event.clientY - 9}px)`;
+  viewerHint.classList.add("is-shown");
+}
+
+viewerPhoto.addEventListener("mousemove", showHint);
+viewerPhoto.addEventListener("mouseenter", showHint);
+viewerPhoto.addEventListener("mouseleave", () => viewerHint.classList.remove("is-shown"));
 viewerPhoto.addEventListener("click", (event) => {
   // keyboard "click" (Enter/Space) has no position: go forward
   step(event.detail > 0 && onLeftHalf(event) ? -1 : 1);
