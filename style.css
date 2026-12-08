@@ -184,7 +184,12 @@ body {
 }
 
 
-/* Hovering a name dims the others and drops the Work underline */
+/* Work is underlined while the list is open, unless a name is highlighted */
+.work.is-open .work-label {
+  text-decoration: underline;
+  text-underline-position: from-font;
+}
+
 .work.is-focusing .work-label {
   text-decoration: none;
 }
@@ -376,16 +381,6 @@ body {
     width: auto;
   }
 
-  /* Tapped open on mobile: Work is underlined (no underline on desktop hover) */
-  .work.is-open .work-label {
-    text-decoration: underline;
-    text-underline-position: from-font;
-  }
-
-  .work.is-focusing .work-label,
-  .work.is-selected.is-open .work-label {
-    text-decoration: none;
-  }
 
   .work-list {
     width: auto;
