@@ -401,6 +401,10 @@ body {
     --count-tracking: 0.15em;       /* 2.1px at 14px */
   }
 
+  #app {
+    touch-action: none;   /* swipes step through projects instead of scrolling */
+  }
+
   .work {
     width: auto;
   }

@@ -148,20 +148,29 @@ function scrollProjects(delta) {
   }
 }
 
+const TAP_SLOP = 10; // finger movement below this is still a tap
+let touchStartY = null;
+let swiping = false;
+
 document.addEventListener("touchstart", (event) => {
-  touchY = event.touches[0].clientY;
+  touchStartY = event.touches[0].clientY;
+  touchY = touchStartY;
+  swiping = false;
   scrollAcc = 0;
 }, { passive: true });
 
 document.addEventListener("touchmove", (event) => {
-  if (touchY === null || !canScrollProjects()) return;
+  if (touchStartY === null || !canScrollProjects()) return;
   const y = event.touches[0].clientY;
+  if (!swiping && Math.abs(y - touchStartY) < TAP_SLOP) return; // still a tap
+  swiping = true;
   event.preventDefault();
   scrollProjects(touchY - y);
   touchY = y;
 }, { passive: false });
 
 document.addEventListener("touchend", () => {
+  touchStartY = null;
   touchY = null;
 });
 
