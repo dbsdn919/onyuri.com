@@ -1,10 +1,8 @@
 /*
   Layout follows the Figma frames (1512 x 982).
-  Desktop is laid out on a canvas of fixed width that steps with the
-  window (768 / 1024 / 1280 / 1512 / 1920px, see "Window sizes"
-  below) and is centred in it; Figma proportions apply to the canvas.
-  The menu row sits on the vertical centre, and text is 16px (Figma 14px,
-  enlarged on purpose). Up to 767px (phones, small tablets) the mobile frames (402 x 874) apply.
+  Horizontal positions scale with the viewport width, the menu row
+  sits on the vertical centre, and text is 16px (Figma 14px, enlarged
+  on purpose). Below 600px the mobile frames (402 x 874) apply.
 */
 
 :root {
@@ -18,22 +16,15 @@
   --line: 18px;        /* normal line height of 16px text (Figma: 16px for 14px) */
   --list-gap: 3px;     /* Work list item gap */
 
-  /* Canvas: the width the Figma proportions apply to (steps with the
-     window), centred; --u is 1% of it, --edge its left margin */
-  --canvas: 1512px;
-  --u: calc(var(--canvas) / 100);
-  --edge: calc((100vw - var(--canvas)) / 2);
-
   /* Menu row: top of text at y=484 when the frame is 982 high */
   --row-top: calc(50vh - 9px);   /* keeps the text centred on the same line as in Figma */
-  --work-x: calc(var(--edge) + 50 * var(--u));        /* x = 756  */
-  --info-x: calc(var(--edge) + 70.5654 * var(--u));   /* x = 1066.95 */
-  --logo-x: calc(var(--edge) + 60px);
-  --right-x: calc(var(--edge) + var(--canvas) - 60px); /* right margin, as On Yuri's */
+  --work-x: 50vw;                  /* x = 756  */
+  --info-x: 70.5654vw;             /* x = 1066.95 */
+  --logo-x: 60px;
 
   /* Thumbnails: 183.606 x 146.885, gap 13.566 */
-  --thumb-h: calc(9.7146 * var(--u));   /* 146.885 high; width follows the photo */
-  --thumb-gap: calc(0.8972 * var(--u));
+  --thumb-h: 9.7146vw;              /* 146.885 high; width follows the photo */
+  --thumb-gap: 0.8972vw;
   /* Hover preview: 8px under the hovered name (Jeonghoon: y = 565).
      Thumbnails sit behind the Work text, so later names may overlap them.
      Selected: the same 8px under the menu row (Figma 9.11, unified). */
@@ -46,7 +37,7 @@
   --info-group-gap: 18px;
 
   /* Viewer: 797.549 x 638.04, centred */
-  --viewer-w: min(calc(52.748 * var(--u)), calc(64.974vh * 1.25));
+  --viewer-w: min(52.748vw, calc(64.974vh * 1.25));
   --viewer-gap: 20.38px;
   --viewer-ratio: 797.549 / 638.04;
   --count-tracking: 0.2em;         /* 2.8px at 14px */
@@ -308,7 +299,7 @@ body {
   position: relative;
 }
 
-@media (hover: hover) and (min-width: 768px) {
+@media (hover: hover) and (min-width: 601px) {
   /* Back: underline on hover */
   .viewer-back:hover {
     text-decoration: underline;
@@ -346,7 +337,7 @@ body {
      so it ends 60px from the right edge (same margin as On Yuri) */
   left: min(
     calc(var(--work-x) - var(--thumb-h) * var(--pre, 2.5) - var(--pre-n, 2) * var(--thumb-gap)),
-    calc(var(--right-x) - var(--thumb-h) * var(--sum, 6.25) - (var(--count, 5) - 1) * var(--thumb-gap))
+    calc(100vw - 60px - var(--thumb-h) * var(--sum, 6.25) - (var(--count, 5) - 1) * var(--thumb-gap))
   );
   display: none;
   gap: var(--thumb-gap);
@@ -356,7 +347,7 @@ body {
 /* One thumbnail height for every project: the Figma height, or less when
    the longest row would not fit between 60px margins (set in script.js) */
 .thumbs {
-  --thumb-h: var(--fit-h, calc(9.7146 * var(--u)));
+  --thumb-h: var(--fit-h, 9.7146vw);
 }
 
 .thumbs.is-visible {
@@ -652,19 +643,9 @@ body {
   }
 }
 
-/* ---------- Window sizes ---------- */
-
-/* Desktop steps: the canvas takes the largest size that fits, so within
-   a step nothing rescales while the window is resized; only the margins
-   around the canvas grow. 1512 is the Figma frame. */
-@media (min-width: 768px) and (max-width: 1023px)  { :root { --canvas: 768px; } }
-@media (min-width: 1024px) and (max-width: 1279px) { :root { --canvas: 1024px; } }
-@media (min-width: 1280px) and (max-width: 1511px) { :root { --canvas: 1280px; } }
-@media (min-width: 1920px)                         { :root { --canvas: 1920px; } }
-
 /* ---------- Mobile (Figma frames 402 x 874) ---------- */
 
-@media (max-width: 767px) {
+@media (max-width: 600px) {
   .logo,
   .work,
   .info {
