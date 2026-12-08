@@ -395,7 +395,6 @@ function render() {
   // Work
   if (open && !wasOpen) {
     cancelWorkClose();
-    work.classList.remove("is-arriving");
     // Opened from a chosen project: no motion, opening or closing
     work.classList.toggle("is-quiet", selected !== null);
     // The name already on the row when the list opens stays put; only the
@@ -403,16 +402,15 @@ function render() {
     itemButtons.forEach((button, i) => button.classList.toggle("is-anchor", i === selected));
   } else if (!open && wasOpen) {
     // Whatever sits on the menu row stays; everything else goes back up.
-    // A newly chosen name leaves with the rest and drops in on the row after.
+    // Choosing a name closes the list at once, with no motion.
     const chosen = selected !== lastSelected;
     const stay = chosen ? null : selected === null ? workLabel : itemButtons[selected];
     const lines = [workLabel, ...itemButtons].filter((line) => line !== stay);
     itemButtons.forEach((button) => button.classList.remove("is-anchor"));
     if (stay) stay.classList.add("is-staying");
     const quiet = work.classList.contains("is-quiet");
-    workClosing = animateOut(work, quiet ? [] : lines, () => {
+    workClosing = animateOut(work, quiet || chosen ? [] : lines, () => {
       cancelWorkClose();
-      if (chosen && !quiet) work.classList.add("is-arriving");
       render();
     });
   }

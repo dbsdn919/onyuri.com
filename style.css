@@ -516,13 +516,6 @@ body {
   text-decoration: none;
 }
 
-/* whatever is new on the row (a chosen project, or Work again) drops in
-   once the list has gone */
-.work.is-arriving:not(.is-open) .work-current,
-.work.is-arriving:not(.is-open):not(.is-selected) .work-label {
-  animation: reveal-move 550ms var(--ease-glide) backwards;
-}
-
 .info-group:first-child > :nth-child(2) { --i: 1; }
 .info-group + .info-group > :nth-child(1) { --i: 2; }
 .info-group + .info-group > :nth-child(2) { --i: 3; }
