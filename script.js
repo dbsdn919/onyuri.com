@@ -135,6 +135,7 @@ const itemButtons = PROJECTS.map((project, index) => {
   const button = document.createElement("button");
   button.type = "button";
   button.textContent = project.name;
+  button.style.setProperty("--i", index + 1);   // reveal order (Work label is 0)
   button.addEventListener("mouseenter", () => {
     state.hovered = index;
     render();
@@ -355,6 +356,7 @@ document.addEventListener("keydown", (event) => {
 /* ---------- Render ---------- */
 
 let lastThumbs = "";
+let wasOpen = false;
 
 function render() {
   const { open, hovered, selected } = state;
@@ -365,6 +367,13 @@ function render() {
   work.classList.toggle("is-focusing", open && (hovered !== null || selected !== null));
   workLabel.setAttribute("aria-expanded", String(open));
   workCurrent.textContent = selected !== null ? PROJECTS[selected].name : "";
+
+  // The name already on the row when the list opens stays put; only the
+  // others are revealed. Fixed at opening so a later swipe doesn't replay it.
+  if (open && !wasOpen) {
+    itemButtons.forEach((button, i) => button.classList.toggle("is-anchor", i === selected));
+  }
+  wasOpen = open;
 
   const active = hovered !== null ? hovered : selected;
   itemButtons.forEach((button, i) => {

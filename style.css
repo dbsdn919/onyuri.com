@@ -456,6 +456,43 @@ body {
   }
 }
 
+/* ---------- Opening Work / Info ---------- */
+
+/*
+  Same language as the intro, smaller and quicker: each line moves 16px
+  left to right while its opacity rises, top to bottom, 60ms apart.
+  The animations run whenever the list goes from display:none to shown,
+  so they replay on every opening; closing stays instant.
+*/
+@keyframes reveal-move {
+  from { opacity: 0; transform: translateX(-16px); }
+  to   { opacity: 1; transform: none; }
+}
+
+.work.is-open .work-items button,
+.work.is-selected.is-open .work-label,
+.info.is-open .info-group > * {
+  animation: reveal-move 900ms var(--ease-glide) calc(var(--i, 0) * 60ms) backwards;
+}
+
+/* the selected name is already on screen when the list opens */
+.work.is-open .work-items button.is-anchor {
+  animation: none;
+}
+
+.info-group:first-child > :nth-child(2) { --i: 1; }
+.info-group + .info-group > :nth-child(1) { --i: 2; }
+.info-group + .info-group > :nth-child(2) { --i: 3; }
+.info-group + .info-group > :nth-child(3) { --i: 4; }
+
+@media (prefers-reduced-motion: reduce) {
+  .work-items button,
+  .work-label,
+  .info-group > * {
+    animation: none !important;
+  }
+}
+
 /* ---------- Mobile (Figma frames 402 x 874) ---------- */
 
 @media (max-width: 600px) {
