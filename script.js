@@ -453,19 +453,43 @@ function viewerPhotoRect(i) {
   };
 }
 
+// The page behind the viewer fades out while the picture flies in, and
+// back in while it flies home (Web Animations, so the CSS intro on these
+// elements is left alone).
+function pageLayers() {
+  return [document.getElementById("logo"), work, info, thumbs];
+}
+
+function fadeAll(els, from, to) {
+  return els.map((el) =>
+    el.animate([{ opacity: from }, { opacity: to }], {
+      duration: FLY_MS,
+      easing: EASE_GLIDE,
+      fill: "forwards",
+    })
+  );
+}
+
 function openViewer(i) {
   const thumb = thumbs.children[i];
   const thumbImg = thumb && thumb.querySelector("img");
   const from = thumb && thumb.getBoundingClientRect();
 
+  if (flight) flight.finish();
   state.photo = i;
   render();
   viewerBack.focus({ preventScroll: true });
 
   if (!thumbImg || reduceMotion.matches) return;
+  app.classList.add("is-entering");      // page stays visible under a clear viewer
   viewer.classList.add("is-landing");
+  thumb.style.visibility = "hidden";
+  const fades = fadeAll(pageLayers(), 1, 0);
   fly(thumbImg.currentSrc || thumbImg.src, from, viewerPhotoRect(i), () => {
+    app.classList.remove("is-entering");
     viewer.classList.remove("is-landing");
+    thumb.style.visibility = "";
+    fades.forEach((a) => a.cancel());
   });
 }
 
@@ -482,9 +506,17 @@ function closeViewer() {
 
   const thumb = thumbs.children[i];
   if (!shown || !thumb || reduceMotion.matches) return;
+  // the viewer stays (clear, photo hidden) while 1/n and Back fade out
+  viewer.classList.add("is-leaving");
   thumb.style.visibility = "hidden";
+  const fades = [
+    ...fadeAll(pageLayers(), 0, 1),
+    ...fadeAll([viewerCount, viewerBack], 1, 0),
+  ];
   fly(shown.currentSrc || shown.src, from, thumb.getBoundingClientRect(), () => {
+    viewer.classList.remove("is-leaving");
     thumb.style.visibility = "";
+    fades.forEach((a) => a.cancel());
   });
 }
 

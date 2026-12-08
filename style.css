@@ -463,6 +463,32 @@ body {
   visibility: hidden;
 }
 
+/* Opening: the viewer is clear and the page stays until the photo lands */
+.viewer-open.is-entering .logo,
+.viewer-open.is-entering .work,
+.viewer-open.is-entering .info,
+.viewer-open.is-entering .thumbs {
+  visibility: visible;
+}
+
+.is-entering .viewer,
+.viewer.is-leaving {
+  background: transparent;
+}
+
+/* Closing: the viewer lingers, clear, while 1/n and Back fade */
+.viewer.is-leaving[hidden] {
+  display: block;
+}
+
+.viewer.is-leaving {
+  pointer-events: none;
+}
+
+.viewer.is-leaving .viewer-photo {
+  visibility: hidden;
+}
+
 /* ---------- Intro animation (first load) ---------- */
 
 /*
