@@ -176,15 +176,16 @@ function closeWork() {
 const MORPH_MS = 550;
 const EASE_GLIDE = "cubic-bezier(0.45, 0.05, 0.2, 1)";
 const FLY_MS = 400; // thumbnail <-> viewer
+const STEP_MS = 380; // mobile: one scroll step through the projects
 
-function morph(el, from) {
+function morph(el, from, duration = MORPH_MS) {
   const to = el.getBoundingClientRect();
   const dx = from.left - to.left;
   const dy = from.top - to.top;
   if (reduceMotion.matches || (Math.abs(dx) < 0.5 && Math.abs(dy) < 0.5)) return;
   el.animate(
     [{ transform: `translate(${dx}px, ${dy}px)` }, { transform: "none" }],
-    { duration: MORPH_MS, easing: EASE_GLIDE }
+    { duration, easing: EASE_GLIDE }
   );
 }
 
@@ -291,13 +292,24 @@ function scrollProjects(delta) {
   while (Math.abs(scrollAcc) >= SCROLL_STEP) {
     const dir = Math.sign(scrollAcc);
     scrollAcc -= dir * SCROLL_STEP;
+    // -1 is Work itself: scrolling up past the first project goes back to it
     const current = state.selected === null ? -1 : state.selected;
-    const next = Math.min(PROJECTS.length - 1, Math.max(0, current + dir));
-    if (next !== state.selected) {
-      state.selected = next;
+    const next = Math.min(PROJECTS.length - 1, Math.max(-1, current + dir));
+    if (next !== current) {
+      const listFrom = workList.getBoundingClientRect();
+      state.selected = next === -1 ? null : next;
       state.open = true;
       state.hovered = null;
       render();
+      // the list glides to its new place; new thumbnails fade in
+      if (!reduceMotion.matches) {
+        workList.getAnimations().forEach((a) => a.cancel());
+        morph(workList, listFrom, STEP_MS);
+        thumbs.getAnimations().forEach((a) => a.cancel());
+        if (state.selected !== null) {
+          thumbs.animate([{ opacity: 0 }, { opacity: 1 }], { duration: STEP_MS, easing: EASE_GLIDE });
+        }
+      }
     }
   }
 }
