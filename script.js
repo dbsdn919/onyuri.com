@@ -688,7 +688,7 @@ const onLeftHalf = (event) => {
   const r = viewerPhoto.getBoundingClientRect();
   return event.clientX < r.left + r.width / 2;
 };
-// "Prev" / "Next" follows the pointer, just right of it (mouse only)
+// "Prev" / "Next" follows the pointer, on the side it goes to (mouse only)
 const viewerHint = document.getElementById("viewer-hint");
 
 function showHint(event) {
@@ -696,8 +696,10 @@ function showHint(event) {
   viewerPhoto.classList.toggle("is-left", left);
   if (!canHover.matches) return;
   viewerHint.textContent = left ? "Prev" : "Next";
-  viewerHint.style.transform = `translate(${event.clientX + 16}px, ${event.clientY - 9}px)`;
-  viewerHint.classList.add("is-shown");
+  viewerHint.classList.add("is-shown"); // shown first, so its width can be measured
+  // Prev sits left of the pointer, Next right of it
+  const x = left ? event.clientX - 16 - viewerHint.offsetWidth : event.clientX + 16;
+  viewerHint.style.transform = `translate(${x}px, ${event.clientY - 9}px)`;
 }
 
 viewerPhoto.addEventListener("mousemove", showHint);
