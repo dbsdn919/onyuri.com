@@ -448,13 +448,13 @@ body {
 /* ---------- Intro animation (first load) ---------- */
 
 /*
-  On Yuri fades in; after a pause, Work and Info move left to right while
-  their opacity rises. Movement and opacity share one duration and one
-  curve, so the text arrives as it becomes fully visible (no early pop).
-  The curve is a slow ease-in-out with a long, quiet landing: it starts
-  gently, glides, and settles without the snap of the usual ease-out or
-  the bounce of a spring. fill-mode "backwards" holds the start state
-  during the delay and leaves nothing behind afterwards.
+  On Yuri fades in and, at the same time, "Photographer" fades in where
+  Info sits. Photographer then fades away, and Work and Info fade in.
+  No movement, only opacity, all on the same slow ease-in-out curve.
+
+    120ms   On Yuri + Photographer in (1150ms)
+    1600ms  Photographer out (600ms)
+    2200ms  Work + Info in (900ms)
 */
 :root {
   --ease-glide: cubic-bezier(0.45, 0.05, 0.2, 1);
@@ -465,9 +465,23 @@ body {
   to   { opacity: 1; }
 }
 
-@keyframes intro-move {
-  from { opacity: 0; transform: translateX(-32px); }
-  to   { opacity: 1; transform: none; }
+/* in 1150ms, hold 330ms, out 600ms (of 2080ms) */
+@keyframes intro-tag {
+  0%    { opacity: 0; }
+  55.3% { opacity: 1; }
+  71.2% { opacity: 1; }
+  100%  { opacity: 0; }
+}
+
+.intro-tag {
+  position: absolute;
+  top: var(--row-top);
+  left: var(--info-x);
+  z-index: 2;
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  animation: intro-tag 2080ms var(--ease-glide) 120ms both;
 }
 
 .logo {
@@ -476,18 +490,18 @@ body {
 
 .work,
 .info {
-  animation: intro-move 1300ms var(--ease-glide) var(--intro-delay) backwards;
+  animation: intro-fade 900ms var(--ease-glide) 2200ms backwards;
 }
-
-/* starts once On Yuri is nearly in */
-.work { --intro-delay: 900ms; }
-.info { --intro-delay: 1020ms; }
 
 @media (prefers-reduced-motion: reduce) {
   .logo,
   .work,
   .info {
     animation: none;
+  }
+
+  .intro-tag {
+    display: none;
   }
 }
 
@@ -625,7 +639,8 @@ body {
     width: auto;
   }
 
-  .info {
+  .info,
+  .intro-tag {
     left: auto;
     right: 14px;
   }
