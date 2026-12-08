@@ -413,12 +413,12 @@ body {
 /* ---------- Intro animation (first load) ---------- */
 
 /*
-  On Yuri fades in; Work and Info slide in from the left while a mask wipes
-  them in left to right. The slide uses a spring curve (stiffness 120,
+  On Yuri fades in; after a pause, Work and Info move in from the left while
+  fading in. The movement uses a spring curve (stiffness 120,
   damping 18, mass 1: about 1% overshoot, settles in ~1s), sampled into
   CSS linear(). Browsers without linear() fall back to a soft ease-out.
   fill-mode "backwards" holds the start state during the delay and leaves
-  nothing behind afterwards, so the Work list is never clipped.
+  nothing behind afterwards.
 */
 :root {
   --ease-spring: cubic-bezier(0.22, 1, 0.36, 1);
@@ -437,14 +437,8 @@ body {
 }
 
 @keyframes intro-slide {
-  from {
-    transform: translateX(-24px);
-    clip-path: inset(-50% 100% -50% -10px);
-  }
-  to {
-    transform: none;
-    clip-path: inset(-50% -10px -50% -10px);
-  }
+  from { transform: translateX(-40px); }
+  to   { transform: none; }
 }
 
 .logo {
@@ -454,12 +448,13 @@ body {
 .work,
 .info {
   animation:
-    intro-slide 1000ms var(--ease-spring) var(--intro-delay) backwards,
-    intro-fade 600ms var(--ease-out) var(--intro-delay) backwards;
+    intro-slide 1100ms var(--ease-spring) var(--intro-delay) backwards,
+    intro-fade 900ms var(--ease-out) var(--intro-delay) backwards;
 }
 
-.work { --intro-delay: 350ms; }
-.info { --intro-delay: 480ms; }
+/* starts once On Yuri is mostly in (it runs 100ms to 1300ms) */
+.work { --intro-delay: 1000ms; }
+.info { --intro-delay: 1150ms; }
 
 @media (prefers-reduced-motion: reduce) {
   .logo,
