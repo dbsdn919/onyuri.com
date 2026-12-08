@@ -211,6 +211,14 @@ function render() {
   const isSelectedRow = selected !== null;
   thumbs.classList.toggle("is-visible", shown !== null);
   thumbs.classList.toggle("is-selected", isSelectedRow);
+  if (open && hovered !== null && hovered !== selected) {
+    // Follow the hovered name: its bottom edge + 8px
+    const listTop = selected !== null ? -(selected + 1) * ROW_STEP : 0;
+    const nameBottom = listTop + (hovered + 1) * ROW_STEP + 16;
+    thumbs.style.setProperty("--thumb-top", `calc(${nameBottom}px + var(--thumb-gap-preview))`);
+  } else {
+    thumbs.style.removeProperty("--thumb-top");
+  }
   const key = `${shown}|${isSelectedRow}`;
   if (shown !== null && key !== lastThumbs) {
     renderThumbs(shown, isSelectedRow && shown === selected);

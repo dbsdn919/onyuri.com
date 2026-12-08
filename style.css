@@ -22,9 +22,11 @@
   /* Thumbnails: 183.606 x 146.885, gap 13.566 */
   --thumb-w: 12.1433vw;
   --thumb-gap: 0.8972vw;
-  /* Thumbnails sit behind the Work text, so the list may overlap them */
-  --thumb-top-preview: 81px;       /* y = 565 */
-  --thumb-top-selected: 25.11px;   /* y = 509.11 */
+  /* Hover preview: 8px under the hovered name (Jeonghoon: y = 565).
+     Thumbnails sit behind the Work text, so later names may overlap them.
+     Selected: 9.11px under the menu row (y = 509.11). */
+  --thumb-gap-preview: 8px;
+  --thumb-top-selected: 25.11px;
 
   /* Info: Figma has 17.54 / 19.47, unified to 18px (proposed correction).
      Lines inside a group use the 3px list gap. */
@@ -227,7 +229,7 @@ button {
 .thumbs {
   position: absolute;
   z-index: 1;
-  top: calc(var(--row-top) + var(--thumb-top-preview));
+  top: calc(var(--row-top) + var(--thumb-top, var(--thumb-top-selected)));
   /* the third thumbnail lines up with Work */
   left: calc(var(--work-x) - 2 * (var(--thumb-w) + var(--thumb-gap)));
   display: none;
@@ -240,7 +242,6 @@ button {
 }
 
 .thumbs.is-selected {
-  top: calc(var(--row-top) + var(--thumb-top-selected));
   pointer-events: auto;
 }
 
