@@ -7,7 +7,9 @@
 
 :root {
   --text: #000;
-  --muted: #d9d9d9;               /* Figma desktop #c4c4c4, mobile #d9d9d9: unified to the lighter */
+  /* Desktop #c4c4c4 (Figma). #d9d9d9 would vanish over the #d9d9d9 placeholder
+     thumbnails that sit behind the list; mobile keeps #d9d9d9 (no overlap). */
+  --muted: #c4c4c4;
   --placeholder: #d9d9d9;
 
   --font-size: 16px;
@@ -351,6 +353,7 @@ body {
 
 @media (max-width: 600px) {
   :root {
+    --muted: #d9d9d9;
     --logo-x: 14px;
     --work-x: 56.7164vw;            /* x = 228 */
 
