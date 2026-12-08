@@ -371,17 +371,37 @@ body {
 }
 
 .viewer-photo {
+  position: relative;
   display: block;
   width: 100%;
   aspect-ratio: var(--viewer-ratio);
-  background: var(--placeholder);
   cursor: e-resize;
   overflow: hidden;
 }
 
+/* the loaded thumbnail sits underneath; the sharp photo covers it */
 .viewer-photo img {
+  position: absolute;
+  inset: 0;
   object-fit: contain;
-  background: #fff;
+}
+
+/* while the picture flies in from its thumbnail */
+.viewer.is-landing .viewer-photo {
+  visibility: hidden;
+}
+
+.viewer-count,
+.viewer-back {
+  animation: intro-fade 450ms var(--ease-glide) 150ms backwards;
+}
+
+.flyer {
+  position: fixed;
+  z-index: 20;
+  object-fit: cover;
+  transform-origin: 0 0;
+  pointer-events: none;
 }
 
 .viewer-count,
@@ -528,6 +548,8 @@ body {
 .info-group + .info-group > :nth-child(3) { --i: 4; }
 
 @media (prefers-reduced-motion: reduce) {
+  .viewer-count,
+  .viewer-back,
   .work-items button,
   .work-label,
   .work-current,

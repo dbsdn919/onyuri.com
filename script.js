@@ -380,15 +380,96 @@ function renderThumbs(index, interactive) {
 
 /* ---------- Viewer ---------- */
 
+/* Thumbnail <-> viewer: a copy of the picture flies between the two
+   places (same curve and length as the other glides). */
+let flight = null;
+
+function fly(src, from, to, done) {
+  if (flight) flight.finish();
+  const img = new Image();
+  img.className = "flyer";
+  img.decoding = "sync";
+  img.alt = "";
+  img.src = src;
+  Object.assign(img.style, {
+    left: `${to.left}px`,
+    top: `${to.top}px`,
+    width: `${to.width}px`,
+    height: `${to.height}px`,
+  });
+  document.body.appendChild(img);
+  const anim = img.animate(
+    [
+      {
+        transform: `translate(${from.left - to.left}px, ${from.top - to.top}px)
+          scale(${from.width / to.width}, ${from.height / to.height})`,
+      },
+      { transform: "none" },
+    ],
+    { duration: MORPH_MS, easing: EASE_GLIDE }
+  );
+  const end = () => {
+    if (flight !== current) return;
+    flight = null;
+    img.remove();
+    done();
+  };
+  const current = { finish: () => { anim.cancel(); end(); } };
+  flight = current;
+  anim.finished.then(end, () => {});
+}
+
+// Where the photo actually shows inside the viewer frame (object-fit: contain)
+function viewerPhotoRect(i) {
+  const frame = viewerPhoto.getBoundingClientRect();
+  const r = photosOf(state.selected)[i].r;
+  let w = frame.width;
+  let h = w / r;
+  if (h > frame.height) {
+    h = frame.height;
+    w = h * r;
+  }
+  return {
+    left: frame.left + (frame.width - w) / 2,
+    top: frame.top + (frame.height - h) / 2,
+    width: w,
+    height: h,
+  };
+}
+
 function openViewer(i) {
+  const thumb = thumbs.children[i];
+  const thumbImg = thumb && thumb.querySelector("img");
+  const from = thumb && thumb.getBoundingClientRect();
+
   state.photo = i;
   render();
-  viewerBack.focus();
+  viewerBack.focus({ preventScroll: true });
+
+  if (!thumbImg || reduceMotion.matches) return;
+  viewer.classList.add("is-landing");
+  fly(thumbImg.currentSrc || thumbImg.src, from, viewerPhotoRect(i), () => {
+    viewer.classList.remove("is-landing");
+  });
 }
 
 function closeViewer() {
+  const i = state.photo;
+  const shown = [...viewerPhoto.querySelectorAll("img")]
+    .reverse()
+    .find((img) => img.complete && img.naturalWidth > 0 && !img.classList.contains("is-loading"));
+  const from = shown ? viewerPhotoRect(i) : null;
+
+  if (flight) flight.finish();
   state.photo = null;
   render();
+
+  const thumb = thumbs.children[i];
+  if (!shown || !thumb || reduceMotion.matches) return;
+  thumb.style.visibility = "hidden";
+  fly(shown.currentSrc || shown.src, from, thumb.getBoundingClientRect(), () => {
+    thumb.style.visibility = "";
+  });
 }
 
 function step(delta) {
@@ -476,13 +557,13 @@ function render() {
     };
     itemButtons.forEach((button) => button.classList.remove("is-anchor"));
     if (chosen && selected !== null && !reduceMotion.matches) {
-      // A chosen name first glides onto the row (with its thumbnails, see
-      // selectProject) while the list holds still; then Work and the other
+      // The whole list glides until the chosen name is on the row (its
+      // thumbnails glide too, see selectProject); then Work and the other
       // names go (back up, or at once if the list was opened from a project).
       const button = itemButtons[selected];
       button.classList.add("is-staying");
       const dy = work.getBoundingClientRect().top - button.getBoundingClientRect().top;
-      glide = button.animate(
+      glide = workList.animate(
         [{ transform: "none" }, { transform: `translateY(${dy}px)` }],
         { duration: MORPH_MS, easing: EASE_GLIDE, fill: "forwards" }
       );
@@ -570,8 +651,25 @@ function render() {
   renderViewer();
 }
 
+let preloadedProject = null;
+
+// Once a project is chosen, fetch its viewer photos (the size the browser
+// would pick) so opening one is instant.
+function preloadViewer(index) {
+  if (index === null || index === preloadedProject) return;
+  preloadedProject = index;
+  photosOf(index).forEach((photo) => {
+    if (photo.placeholder) return;
+    const pre = new Image();
+    pre.sizes = VIEWER_SIZES;
+    pre.srcset = viewerSrcset(photo);
+    pre.src = photo.mid;
+  });
+}
+
 function renderViewer() {
   const { selected } = state;
+  preloadViewer(selected);
   const viewing = state.photo !== null && selected !== null;
   viewer.hidden = !viewing;
   app.classList.toggle("viewer-open", viewing);
@@ -580,7 +678,14 @@ function renderViewer() {
     const photo = photos[state.photo];
     viewerPhoto.replaceChildren();
     if (!photo.placeholder) {
-      viewerPhoto.appendChild(
+      // The thumbnail is already loaded: it shows at once, and the sharp
+      // photo covers it as soon as it is ready (no grey frame, no wait).
+      const base = document.createElement("img");
+      base.className = "viewer-base";
+      base.alt = "";
+      base.src = photo.thumb;
+      viewerPhoto.append(
+        base,
         imageEl(photo.mid, `${PROJECTS[selected].name} ${state.photo + 1}`, viewerSrcset(photo))
       );
       // warm the cache for the next photo (same size the browser would pick)
