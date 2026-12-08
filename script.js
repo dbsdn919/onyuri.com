@@ -357,23 +357,73 @@ document.addEventListener("keydown", (event) => {
 
 let lastThumbs = "";
 let wasOpen = false;
+let wasInfo = false;
+let lastSelected = null;
+
+/* Closing: the lines go back up (bottom line first) before the list is
+   hidden. Until then the element keeps its open layout. */
+const OUT_MS = 300;
+const OUT_STAGGER = 30;
+const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+let workClosing = null; // timer while Work is closing
+let infoClosing = null; // timer while Info is closing
+
+function animateOut(el, lines, done) {
+  if (reduceMotion.matches || lines.length === 0) {
+    done();
+    return null;
+  }
+  lines.forEach((line, k) => line.style.setProperty("--o", lines.length - 1 - k));
+  el.classList.add("is-closing");
+  return setTimeout(done, OUT_MS + OUT_STAGGER * (lines.length - 1));
+}
+
+function cancelWorkClose() {
+  clearTimeout(workClosing);
+  workClosing = null;
+  work.classList.remove("is-closing");
+  [workLabel, ...itemButtons].forEach((line) => line.classList.remove("is-staying"));
+}
+
+function cancelInfoClose() {
+  clearTimeout(infoClosing);
+  infoClosing = null;
+  info.classList.remove("is-closing");
+}
 
 function render() {
   const { open, hovered, selected } = state;
 
   // Work
-  work.classList.toggle("is-open", open);
-  work.classList.toggle("is-selected", selected !== null);
-  work.classList.toggle("is-focusing", open && (hovered !== null || selected !== null));
-  workLabel.setAttribute("aria-expanded", String(open));
-  workCurrent.textContent = selected !== null ? PROJECTS[selected].name : "";
-
-  // The name already on the row when the list opens stays put; only the
-  // others are revealed. Fixed at opening so a later swipe doesn't replay it.
   if (open && !wasOpen) {
+    cancelWorkClose();
+    work.classList.remove("is-arriving");
+    // The name already on the row when the list opens stays put; only the
+    // others are revealed. Fixed at opening so a later swipe doesn't replay it.
     itemButtons.forEach((button, i) => button.classList.toggle("is-anchor", i === selected));
+  } else if (!open && wasOpen) {
+    // Whatever sits on the menu row stays; everything else goes back up.
+    // A newly chosen name leaves with the rest and drops in on the row after.
+    const chosen = selected !== lastSelected;
+    const stay = chosen ? null : selected === null ? workLabel : itemButtons[selected];
+    const lines = [workLabel, ...itemButtons].filter((line) => line !== stay);
+    itemButtons.forEach((button) => button.classList.remove("is-anchor"));
+    if (stay) stay.classList.add("is-staying");
+    workClosing = animateOut(work, lines, () => {
+      cancelWorkClose();
+      if (chosen) work.classList.add("is-arriving");
+      render();
+    });
   }
   wasOpen = open;
+  lastSelected = selected;
+
+  const shownOpen = open || workClosing !== null;
+  work.classList.toggle("is-open", shownOpen);
+  work.classList.toggle("is-selected", selected !== null);
+  work.classList.toggle("is-focusing", shownOpen && (hovered !== null || selected !== null));
+  workLabel.setAttribute("aria-expanded", String(open));
+  workCurrent.textContent = selected !== null ? PROJECTS[selected].name : "";
 
   const active = hovered !== null ? hovered : selected;
   itemButtons.forEach((button, i) => {
@@ -382,12 +432,23 @@ function render() {
   });
 
   // With a project selected the list opens upwards so that the project
-  // name stays on the menu row.
-  workList.style.top =
-    open && selected !== null ? `${-nameTop(selected)}px` : "0px";
+  // name stays on the menu row. While closing it keeps its place.
+  if (workClosing === null) {
+    workList.style.top =
+      open && selected !== null ? `${-nameTop(selected)}px` : "0px";
+  }
 
   // Info
-  info.classList.toggle("is-open", state.info);
+  if (state.info && !wasInfo) {
+    cancelInfoClose();
+  } else if (!state.info && wasInfo) {
+    infoClosing = animateOut(info, [...info.querySelectorAll(".info-group > *")], () => {
+      cancelInfoClose();
+      render();
+    });
+  }
+  wasInfo = state.info;
+  info.classList.toggle("is-open", state.info || infoClosing !== null);
   app.classList.toggle("info-open", state.info);
   infoLabel.setAttribute("aria-expanded", String(state.info));
 

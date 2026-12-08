@@ -462,7 +462,9 @@ body {
   Same curve as the intro, quicker: each line drops 10px from above
   while its opacity rises, top to bottom, 40ms apart.
   The animations run whenever the list goes from display:none to shown,
-  so they replay on every opening; closing stays instant.
+  so they replay on every opening. Closing plays it backwards: lines go
+  back up while fading, bottom line first (script.js keeps the list
+  shown until they are gone, then hides it).
 */
 @keyframes reveal-move {
   from { opacity: 0; transform: translateY(-10px); }
@@ -480,6 +482,41 @@ body {
   animation: none;
 }
 
+@keyframes reveal-out {
+  from { opacity: 1; transform: none; }
+  to   { opacity: 0; transform: translateY(-10px); }
+}
+
+.work.is-open.is-closing .work-label,
+.work.is-open.is-closing .work-items button,
+.info.is-open.is-closing .info-group > * {
+  animation: reveal-out 300ms var(--ease-glide) calc(var(--o, 0) * 30ms) forwards;
+}
+
+/* the line that stays on the menu row */
+.work.is-open.is-closing .work-label.is-staying,
+.work.is-open.is-closing .work-items button.is-staying {
+  animation: none;
+}
+
+.work.is-closing .work-items,
+.info.is-closing .info-body {
+  pointer-events: none;
+}
+
+/* the underline goes as soon as closing starts */
+.work.is-closing .work-label,
+.info.is-closing .info-label {
+  text-decoration: none;
+}
+
+/* whatever is new on the row (a chosen project, or Work again) drops in
+   once the list has gone */
+.work.is-arriving:not(.is-open) .work-current,
+.work.is-arriving:not(.is-open):not(.is-selected) .work-label {
+  animation: reveal-move 550ms var(--ease-glide) backwards;
+}
+
 .info-group:first-child > :nth-child(2) { --i: 1; }
 .info-group + .info-group > :nth-child(1) { --i: 2; }
 .info-group + .info-group > :nth-child(2) { --i: 3; }
@@ -488,6 +525,7 @@ body {
 @media (prefers-reduced-motion: reduce) {
   .work-items button,
   .work-label,
+  .work-current,
   .info-group > * {
     animation: none !important;
   }
