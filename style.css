@@ -361,6 +361,10 @@ body {
   pointer-events: auto;
 }
 
+.thumbs.is-leaving {
+  pointer-events: none;
+}
+
 .thumb {
   display: block;
   flex: none;

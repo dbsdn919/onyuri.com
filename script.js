@@ -355,7 +355,7 @@ function moveScroll(pos) {
     state.selected = next;
     state.hovered = null;
     render();
-    thumbs.getAnimations().forEach((a) => a.cancel());
+    thumbs.getAnimations().forEach((a) => a !== thumbsFade && a.cancel()); // a fade-out may finish
     if (next !== null && !reduceMotion.matches) {
       thumbs.animate([{ opacity: 0 }, { opacity: 1 }], { duration: THUMB_SWAP_MS, easing: EASE_GLIDE });
     }
@@ -730,6 +730,44 @@ document.addEventListener("keydown", (event) => {
 
 let lastThumbs = "";
 
+/* Thumbnails that have to go fade out instead of vanishing. If something
+   else is already fading them (going back to Work, opening Info), they
+   just go. Showing them again cancels the fade. */
+const THUMBS_FADE_MS = 250;
+let thumbsFade = null;
+
+function setThumbsVisible(visible) {
+  if (visible) {
+    if (thumbsFade) {
+      thumbsFade.cancel();
+      thumbsFade = null;
+      thumbs.classList.remove("is-leaving");
+    }
+    thumbs.classList.add("is-visible");
+    return;
+  }
+  if (!thumbs.classList.contains("is-visible") || thumbsFade) return;
+  if (reduceMotion.matches || thumbs.getAnimations().length > 0) {
+    thumbs.classList.remove("is-visible");
+    return;
+  }
+  thumbs.classList.add("is-leaving");
+  const fade = thumbs.animate([{ opacity: 1 }, { opacity: 0 }], {
+    duration: THUMBS_FADE_MS,
+    easing: EASE_GLIDE,
+    fill: "forwards",
+  });
+  thumbsFade = fade;
+  const done = () => {
+    if (thumbsFade !== fade) return; // shown again meanwhile
+    thumbsFade = null;
+    thumbs.classList.remove("is-visible", "is-leaving");
+    fade.cancel();
+  };
+  // cancelled by someone else (e.g. a mobile swipe): still end up hidden
+  fade.finished.then(done, done);
+}
+
 // Desktop: thumbnails always sit where they appear under the last name
 // (Jinyoung) of the open list, for previews and the chosen project alike.
 // (Mobile places its column in CSS.)
@@ -871,7 +909,7 @@ function render() {
   // Thumbnails: preview while hovering a name, fixed once a project is chosen
   const shown = open && hovered !== null ? hovered : selected;
   const isSelectedRow = selected !== null;
-  thumbs.classList.toggle("is-visible", shown !== null);
+  setThumbsVisible(shown !== null);
   thumbs.classList.toggle("is-selected", isSelectedRow);
   // Only the chosen project's thumbnails open the viewer; a hover preview
   // of another name is just a picture. The key must include that, or the
