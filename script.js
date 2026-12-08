@@ -209,6 +209,7 @@ const mobile = window.matchMedia("(max-width: 600px)");
    out first, then the list glides down until Work is on the row. */
 const THUMBS_OUT_MS = 250;
 let leaving = null; // thumbnails fading before the list moves
+let returning = null; // timer: list gliding back to Work
 
 function backToWork() {
   const project = state.selected;
@@ -222,6 +223,16 @@ function backToWork() {
     render();
     thumbs.getAnimations().forEach((a) => a.cancel());
     morph(workList, listFrom);
+    // Keep the chosen-project look (others grey, the name underlined)
+    // until Work is back on the row, then everything turns black.
+    if (reduceMotion.matches) return;
+    work.classList.add("is-focusing");
+    itemButtons[project].classList.add("is-active", "is-underlined");
+    clearTimeout(returning);
+    returning = setTimeout(() => {
+      returning = null;
+      render();
+    }, MORPH_MS);
   };
 
   if (leaving || reduceMotion.matches || !thumbs.classList.contains("is-visible")) {
