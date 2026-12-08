@@ -1,0 +1,827 @@
+/*
+  Layout follows the Figma frames (1512 x 982).
+  Horizontal positions scale with the viewport width, the menu row
+  sits on the vertical centre, and text is 16px (Figma 14px, enlarged
+  on purpose). Below 600px the mobile frames (402 x 874) apply.
+*/
+
+:root {
+  --text: #000;
+
+  /* Screen height. iPhone Safari counts the part behind its toolbars in
+     vh; svh is the height that is really visible (vh where unsupported). */
+  --vh: 1vh;
+  /* Desktop #c4c4c4 (Figma). #d9d9d9 would vanish over the #d9d9d9 placeholder
+     thumbnails that sit behind the list; mobile keeps #d9d9d9 (no overlap). */
+  --muted: #c4c4c4;
+  --placeholder: #d9d9d9;
+
+  --font-size: 16px;
+  --line: 18px;        /* normal line height of 16px text (Figma: 16px for 14px) */
+  --list-gap: 3px;     /* Work list item gap */
+
+  /* Menu row: top of text at y=484 when the frame is 982 high */
+  --row-top: calc(50 * var(--vh) - 9px);   /* keeps the text centred on the same line as in Figma */
+  --work-x: 50vw;                  /* x = 756  */
+  --info-x: 70.5654vw;             /* x = 1066.95 */
+  --logo-x: 60px;
+
+  /* Thumbnails: 183.606 x 146.885, gap 13.566 */
+  --thumb-h: 9.7146vw;              /* 146.885 high; width follows the photo */
+  --thumb-gap: 0.8972vw;
+  /* Hover preview: 8px under the hovered name (Jeonghoon: y = 565).
+     Thumbnails sit behind the Work text, so later names may overlap them.
+     Selected: the same 8px under the menu row (Figma 9.11, unified). */
+  --thumb-gap-preview: 8px;
+  --thumb-top-selected: calc(var(--line) + var(--thumb-gap-preview));
+
+  /* Info: Figma has 17.54 / 19.47, unified to 18px (proposed correction).
+     Lines inside a group use the 3px list gap. */
+  --info-top: 18px;
+  --info-group-gap: 18px;
+
+  /* Viewer: 797.549 x 638.04, centred */
+  /* 52.748vw at the Figma width; narrower windows keep more of their
+     width for the photo (side margins shrink to 40px at 601px) instead
+     of shrinking it in proportion. Height still caps it. */
+  /* On very short screens (a phone on its side) the photo also leaves
+     room for 1/n and Back underneath. */
+  --viewer-w: min(max(52.748vw, calc(30.4vw + 338px)), calc(64.974 * var(--vh) * 1.25),
+    calc((100 * var(--vh) - 177px) * 1.25));
+  --viewer-h: calc(var(--viewer-w) / 1.25);
+  --viewer-gap: 20.38px;
+  --viewer-ratio: 797.549 / 638.04;
+  --count-tracking: 0.2em;         /* 2.8px at 14px */
+  --back-bottom: 40px;             /* Figma 40.56 / mobile 41.24, unified */
+}
+
+@supports (height: 1svh) {
+  :root {
+    --vh: 1svh;
+  }
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  height: 100%;
+  background: #fff;
+}
+
+body {
+  color: var(--text);
+  font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  font-size: var(--font-size);
+  line-height: var(--line);
+  -webkit-font-smoothing: antialiased;
+}
+
+p,
+ul {
+  margin: 0;
+  padding: 0;
+}
+
+ul {
+  list-style: none;
+}
+
+a,
+button {
+  -webkit-tap-highlight-color: transparent;
+  color: inherit;
+  font: inherit;
+  line-height: inherit;
+  text-decoration: none;
+}
+
+button {
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+  text-align: left;
+}
+
+.is-underlined {
+  text-decoration: underline;
+  text-underline-position: from-font;
+}
+
+#app {
+  position: relative;
+  min-height: calc(100 * var(--vh));
+  overflow: hidden;
+}
+
+/* ---------- Text selection ---------- */
+
+/* Only the Info details can be selected: white on black */
+body {
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.info-body,
+.info-body * {
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+.info-body a {
+  -webkit-user-drag: none;
+}
+
+/* (inverted, because the menu blends by difference: see Menu row) */
+.info-body ::selection,
+.info-body::selection {
+  background: #fff;
+  color: #000;
+}
+
+/* ---------- Menu row ---------- */
+
+.logo,
+.work,
+.info {
+  position: absolute;
+  top: var(--row-top);
+  z-index: 2;
+}
+
+/* Where text lies over a photo it shows in inverted colour: the menu is
+   drawn in the opposite colours and blended by difference, so on the
+   white page it reads exactly as before (white -> black, #3b3b3b ->
+   #c4c4c4) and over a picture it is the picture's negative. Blending the
+   whole block (not each line) keeps it working while parts of it move. */
+.logo,
+.work,
+.info {
+  --text: #fff;
+  --muted: #3b3b3b;   /* shows as #c4c4c4 */
+  color: var(--text);
+  mix-blend-mode: difference;
+}
+
+.logo {
+  left: var(--logo-x);
+  white-space: nowrap;
+}
+
+.work {
+  left: var(--work-x);
+  width: 147px;
+  height: var(--line);
+}
+
+/* The list is anchored so the current label always sits on the row. */
+.work-list {
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--info-top);   /* Work -> first name: same space as Info -> Photographer */
+  width: 147px;
+  /* invisible padding keeps the hover alive between label and items */
+  padding-bottom: 4px;
+}
+
+.work-label {
+  display: block;
+  width: 100%;
+  white-space: nowrap;
+}
+
+.work-items {
+  display: none;
+  flex-direction: column;
+  gap: var(--list-gap);
+}
+
+.work.is-open .work-items {
+  display: flex;
+}
+
+.work-items button {
+  position: relative;
+  display: block;
+  width: 100%;
+  white-space: nowrap;
+}
+
+/* Fill the 3px gaps so the pointer never leaves a name between two rows */
+.work-items button::before {
+  content: "";
+  position: absolute;
+  inset: calc(var(--list-gap) / -2) 0;
+}
+
+
+/* Work is underlined while the list is open, unless a name is highlighted */
+.work.is-open .work-label {
+  text-decoration: underline;
+  text-underline-position: from-font;
+}
+
+.work.is-focusing .work-label {
+  text-decoration: none;
+}
+
+.work.is-focusing .work-items button {
+  color: var(--muted);
+}
+
+.work.is-focusing .work-items button.is-active {
+  color: var(--text);
+}
+
+
+
+/* Selected project: list opens upwards, keeping the project on the row */
+.work.is-selected .work-label {
+  display: none;
+}
+
+.work.is-selected .work-current {
+  text-decoration: underline;
+  text-underline-position: from-font;
+}
+
+.work.is-selected.is-open .work-label {
+  display: block;
+  text-decoration: none;
+}
+
+.work-current {
+  display: none;
+}
+
+/* Clicking Work from a chosen project: Work is underlined at once and all
+   names (the old choice too) stay grey until Work is back on the row */
+.work.is-open.is-returning .work-label {
+  text-decoration: underline;
+}
+
+.work.is-open.is-returning .work-items button {
+  color: var(--muted);
+  text-decoration: none;
+}
+
+.work.is-returning .work-items button,
+.work.is-settling .work-items button {
+  transition: color 400ms var(--ease-glide);   /* COLOR_MS in script.js */
+}
+
+.work.is-selected:not(.is-open) .work-current {
+  display: block;
+}
+
+.info {
+  left: var(--info-x);
+}
+
+.info-body {
+  display: none;
+  position: absolute;
+  top: calc(var(--line) + var(--info-top));
+  left: 0;
+  white-space: nowrap;
+}
+
+.info.is-open .info-label {
+  text-decoration: underline;
+  text-underline-position: from-font;
+}
+
+.info.is-open .info-body {
+  display: block;
+}
+
+.info-group {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--list-gap);
+}
+
+/* Contact links show an arrow before the text on hover (desktop) */
+.info-body a {
+  position: relative;
+}
+
+@media (hover: hover) and (min-width: 601px) {
+  /* Back: underline on hover */
+  .viewer-back:hover {
+    text-decoration: underline;
+    text-underline-position: from-font;
+  }
+
+  /* Project names: arrow before the text, the text itself stays put */
+  .work-items button:hover::after {
+    content: "\2192";
+    position: absolute;
+    right: 100%;
+    margin-right: 0.5em;
+  }
+
+  .info-body a:hover::after {
+    content: "\2192";
+    position: absolute;
+    right: 100%;
+    margin-right: 0.5em;
+    white-space: nowrap;
+  }
+}
+
+.info-group + .info-group {
+  margin-top: var(--info-group-gap);
+}
+
+/* ---------- Thumbnails ---------- */
+
+.thumbs {
+  position: absolute;
+  z-index: 1;
+  top: calc(var(--row-top) + var(--thumb-top, var(--thumb-top-selected)));
+  /* the third thumbnail lines up with Work; a longer row is pulled left
+     so it ends 60px from the right edge (same margin as On Yuri) */
+  left: min(
+    calc(var(--work-x) - var(--thumb-h) * var(--pre, 2.5) - var(--pre-n, 2) * var(--thumb-gap)),
+    calc(100vw - 60px - var(--thumb-h) * var(--sum, 6.25) - (var(--count, 5) - 1) * var(--thumb-gap))
+  );
+  display: none;
+  gap: var(--thumb-gap);
+  pointer-events: none;
+}
+
+/* One thumbnail height for every project: the Figma height, or less when
+   the longest row would not fit between 60px margins (set in script.js) */
+.thumbs {
+  --thumb-h: var(--fit-h, 9.7146vw);
+}
+
+.thumbs.is-visible {
+  display: flex;
+}
+
+.thumbs.is-selected {
+  pointer-events: auto;
+}
+
+.thumbs.is-leaving {
+  pointer-events: none;
+}
+
+.thumb {
+  display: block;
+  flex: none;
+  height: var(--thumb-h);
+  aspect-ratio: var(--r, 1.25);
+  background: var(--placeholder);
+  overflow: hidden;
+}
+
+.thumb img,
+.viewer-photo img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 1;
+  transition: opacity 0.25s ease;
+}
+
+.thumb img.is-loading,
+.viewer-photo img.is-loading {
+  opacity: 0;
+}
+
+/* ---------- Photo viewer ---------- */
+
+.viewer {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  background: #fff;
+}
+
+.viewer[hidden] {
+  display: none;
+}
+
+.viewer-frame {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: var(--viewer-w);
+  transform: translate(-50%, -50%);
+}
+
+.viewer-photo {
+  position: relative;
+  display: block;
+  width: 100%;
+  aspect-ratio: var(--viewer-ratio);
+  cursor: e-resize;           /* right half: next */
+  overflow: hidden;
+}
+
+/* Prev / Next beside the pointer; drawn inverted and blended by
+   difference so it reads black on white and stays visible on the photo */
+.viewer-hint {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 1;
+  display: none;
+  color: #fff;
+  mix-blend-mode: difference;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.viewer-hint.is-shown {
+  display: block;
+}
+
+/* "← Prev" / "Next →": the arrow sits outside the word, so the word
+   itself never moves when it changes side */
+.viewer-hint::after {
+  content: "\2192";
+  position: absolute;
+  left: 100%;
+  margin-left: 0.5em;
+}
+
+.viewer-hint.is-prev::after {
+  content: "\2190";
+  left: auto;
+  right: 100%;
+  margin-left: 0;
+  margin-right: 0.5em;
+}
+
+/* with a mouse, only the word shows (no pointer) over the photo */
+@media (hover: hover) {
+  .viewer .viewer-photo,
+  .viewer .viewer-photo.is-left {
+    cursor: none;
+  }
+}
+
+.viewer.is-leaving .viewer-hint,
+.viewer.is-landing .viewer-hint {
+  display: none;
+}
+
+.viewer-photo.is-left {
+  cursor: w-resize;           /* left half: previous */
+}
+
+/* the loaded thumbnail sits underneath; the sharp photo covers it */
+.viewer-photo img {
+  position: absolute;
+  inset: 0;
+  object-fit: contain;
+}
+
+/* while the picture flies in from its thumbnail */
+.viewer.is-landing .viewer-photo {
+  visibility: hidden;
+}
+
+.viewer-count,
+.viewer-back {
+  animation: intro-fade 320ms var(--ease-glide) 100ms backwards;
+}
+
+.flyer {
+  position: fixed;
+  z-index: 20;
+  object-fit: cover;
+  transform-origin: 0 0;
+  pointer-events: none;
+}
+
+.viewer-count,
+.viewer-back {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  text-align: center;
+}
+
+.viewer-count {
+  top: calc(100% + var(--viewer-gap));
+  letter-spacing: var(--count-tracking);
+}
+
+/* Back sits near the bottom of the screen; on a short screen (a phone on
+   its side) it goes just under 1/n instead of over it */
+.viewer-back {
+  top: max(
+    calc(100% - var(--back-bottom) - var(--line)),
+    calc(50% + var(--viewer-h) / 2 + var(--viewer-gap) + var(--line) + var(--info-top))
+  );
+}
+
+.viewer-open .logo,
+.viewer-open .work,
+.viewer-open .info,
+.viewer-open .thumbs {
+  visibility: hidden;
+}
+
+/* Opening: the viewer is clear and the page stays until the photo lands */
+.viewer-open.is-entering .logo,
+.viewer-open.is-entering .work,
+.viewer-open.is-entering .info,
+.viewer-open.is-entering .thumbs {
+  visibility: visible;
+}
+
+.is-entering .viewer,
+.viewer.is-leaving {
+  background: transparent;
+}
+
+/* Closing: the viewer lingers, clear, while 1/n and Back fade */
+.viewer.is-leaving[hidden] {
+  display: block;
+}
+
+.viewer.is-leaving {
+  pointer-events: none;
+}
+
+.viewer.is-leaving .viewer-photo {
+  visibility: hidden;
+}
+
+/* ---------- Intro animation (first load) ---------- */
+
+/*
+  On Yuri is simply there (no animation). At the start "Photographer"
+  fades in where Info sits. Photographer then fades away, and Work and Info fade in.
+  No movement, only opacity, all on the same slow ease-in-out curve.
+  About 2.3s in all.
+
+    90ms    Photographer in (850ms)
+    1180ms  Photographer out (450ms)
+    1630ms  Work + Info in (670ms)
+*/
+:root {
+  --ease-glide: cubic-bezier(0.45, 0.05, 0.2, 1);
+}
+
+@keyframes intro-fade {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+
+/* in 850ms, hold 240ms, out 450ms (of 1540ms) */
+@keyframes intro-tag {
+  0%    { opacity: 0; }
+  55.2% { opacity: 1; }
+  70.8% { opacity: 1; }
+  100%  { opacity: 0; }
+}
+
+.intro-tag {
+  position: absolute;
+  top: var(--row-top);
+  left: var(--info-x);
+  z-index: 2;
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  animation: intro-tag 1540ms var(--ease-glide) 90ms both;
+}
+
+.work,
+.info {
+  animation: intro-fade 670ms var(--ease-glide) 1630ms backwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .work,
+  .info {
+    animation: none;
+  }
+
+  .intro-tag {
+    display: none;
+  }
+}
+
+/* ---------- Opening Work / Info ---------- */
+
+/*
+  Same curve as the intro, quicker: each line drops 10px from above
+  while its opacity rises, top to bottom, 40ms apart.
+  The animations run whenever the list goes from display:none to shown,
+  so they replay on every opening. Closing plays it backwards: lines go
+  back up while fading, bottom line first (script.js keeps the list
+  shown until they are gone, then hides it).
+*/
+@keyframes reveal-move {
+  from { opacity: 0; transform: translateY(-10px); }
+  to   { opacity: 1; transform: none; }
+}
+
+.work.is-open .work-items button,
+.info.is-open .info-group > * {
+  animation: reveal-move 550ms var(--ease-glide) calc(var(--i, 0) * 40ms) backwards;
+}
+
+/* the selected name is already on screen when the list opens */
+.work.is-open .work-items button.is-anchor {
+  animation: none;
+}
+
+/* a list opened from a chosen project appears and goes without motion */
+.work.is-quiet.is-open .work-label,
+.work.is-quiet.is-open .work-items button {
+  animation: none;
+}
+
+/* mobile: scrolling again after the list faded away brings it back */
+.work.is-open.is-revealing .work-label,
+.work.is-open.is-revealing .work-items button:not(.is-anchor) {
+  animation: intro-fade 300ms var(--ease-glide) backwards;
+}
+
+/* while a chosen name glides onto the row, the list holds still */
+.work.is-open.is-holding .work-label {
+  animation: none;
+}
+
+@keyframes reveal-out {
+  from { opacity: 1; transform: none; }
+  to   { opacity: 0; transform: translateY(-10px); }
+}
+
+.work.is-open.is-closing .work-label,
+.work.is-open.is-closing .work-items button,
+.info.is-open.is-closing .info-group > * {
+  animation: reveal-out 300ms var(--ease-glide) calc(var(--o, 0) * 30ms) forwards;
+}
+
+/* after choosing a name the others just fade, without moving */
+@keyframes fade-out {
+  from { opacity: 1; }
+  to   { opacity: 0; }
+}
+
+.work.is-open.is-closing.is-fading .work-label,
+.work.is-open.is-closing.is-fading .work-items button {
+  animation: fade-out 300ms var(--ease-glide) forwards;
+}
+
+/* the line that stays on the menu row */
+.work.is-open.is-closing .work-label.is-staying,
+.work.is-open.is-closing .work-items button.is-staying {
+  animation: none;
+}
+
+.work.is-closing .work-items,
+.work.is-holding .work-items,
+.info.is-closing .info-body {
+  pointer-events: none;
+}
+
+/* the underline goes as soon as closing starts */
+.work.is-closing .work-label,
+.info.is-closing .info-label {
+  text-decoration: none;
+}
+
+.info-group:first-child > :nth-child(2) { --i: 1; }
+.info-group + .info-group > :nth-child(1) { --i: 2; }
+.info-group + .info-group > :nth-child(2) { --i: 3; }
+.info-group + .info-group > :nth-child(3) { --i: 4; }
+
+@media (prefers-reduced-motion: reduce) {
+  .viewer-count,
+  .viewer-back,
+  .work-items button,
+  .work-label,
+  .work-current,
+  .info-group > * {
+    animation: none !important;
+  }
+}
+
+/* ---------- Mobile (Figma frames 402 x 874) ---------- */
+
+@media (max-width: 600px) {
+  .logo,
+  .work,
+  .info {
+    --muted: #262626;   /* shows as #d9d9d9 */
+  }
+
+  /* no hover on phones: grey <-> black always eases while scrolling */
+  .work-label,
+  .work-current,
+  .work-items button {
+    transition: color 300ms var(--ease-glide);
+  }
+
+  :root {
+    --muted: #d9d9d9;
+    --logo-x: 14px;
+    --work-x: 56.7164vw;            /* x = 228 */
+
+    /* Thumbnails: a column left of the list, 116.258 x 93.006, gap 4.757 */
+    --thumb-gap: 1.1834vw;
+    --thumb-x: 25.1790vw;           /* x = 101.22 */
+    --thumb-under-name: 1.76px;     /* third thumbnail starts at y = 446.76 */
+
+    /* Info: left and right columns, 18px under the row like desktop (Figma 17.14) */
+
+    /* Viewer: 374 x 321.6, 14px side margins */
+    --viewer-w: calc(100vw - 28px);
+    --viewer-ratio: 374 / 321.6;
+    --viewer-h: calc(var(--viewer-w) * 321.6 / 374);
+    --viewer-gap: 16.76px;
+    --count-tracking: 0.15em;       /* 2.1px at 14px */
+  }
+
+  #app {
+    touch-action: none;   /* swipes step through projects instead of scrolling */
+  }
+
+  .work {
+    width: auto;
+  }
+
+
+  .work-list {
+    width: auto;
+  }
+
+  .info,
+  .intro-tag {
+    left: auto;
+    right: 14px;
+  }
+
+  /* Work is dimmed while Info is open (and just before, see script.js) */
+  .work.is-dimmed .work-label,
+  .info-open .work-label,
+  .info-open .work-current {
+    color: var(--muted);
+  }
+
+  .info-body {
+    position: fixed;
+    left: 14px;
+    right: 14px;
+    top: calc(var(--row-top) + var(--line) + var(--info-top));
+  }
+
+  .info.is-open .info-body {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+  }
+
+  .info-group + .info-group {
+    margin-top: 0;
+    align-items: flex-end;
+    text-align: right;
+  }
+
+  /* One thumbnail width for every project: the Figma width, or less when
+     the longest column would not fit between 14px margins (set in script.js) */
+  .thumbs {
+    --thumb-w: var(--fit-w, 28.9199vw);
+  }
+
+  .thumb {
+    width: var(--thumb-w);
+    height: auto;
+  }
+
+  .thumbs,
+  .thumbs.is-selected {
+    flex-direction: column;
+    left: var(--thumb-x);
+    /* the third thumbnail starts just under the selected name; a longer
+       column is pulled up so it ends 14px above the bottom edge */
+    top: min(
+      calc(var(--row-top) + var(--line) + var(--thumb-under-name)
+        - var(--thumb-w) * var(--pre-inv, 1.6) - var(--pre-n, 2) * var(--thumb-gap)),
+      calc(100 * var(--vh) - 14px - var(--thumb-w) * var(--sum-inv, 4) - (var(--count, 5) - 1) * var(--thumb-gap))
+    );
+  }
+}
