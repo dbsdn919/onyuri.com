@@ -300,8 +300,12 @@ body {
   position: absolute;
   z-index: 1;
   top: calc(var(--row-top) + var(--thumb-top, var(--thumb-top-selected)));
-  /* the third thumbnail lines up with Work */
-  left: calc(var(--work-x) - 2 * (var(--thumb-w) + var(--thumb-gap)));
+  /* the third thumbnail lines up with Work; a longer row is pulled left
+     so it ends 60px from the right edge (same margin as On Yuri) */
+  left: min(
+    calc(var(--work-x) - 2 * (var(--thumb-w) + var(--thumb-gap))),
+    calc(100vw - 60px - var(--count, 5) * var(--thumb-w) - (var(--count, 5) - 1) * var(--thumb-gap))
+  );
   display: none;
   gap: var(--thumb-gap);
   pointer-events: none;
@@ -462,8 +466,12 @@ body {
   .thumbs.is-selected {
     flex-direction: column;
     left: var(--thumb-x);
-    /* the third thumbnail starts just under the selected name */
-    top: calc(var(--row-top) + var(--line) + var(--thumb-under-name)
-      - 2 * (var(--thumb-w) * 0.8 + var(--thumb-gap)));
+    /* the third thumbnail starts just under the selected name; a longer
+       column is pulled up so it ends 14px above the bottom edge */
+    top: min(
+      calc(var(--row-top) + var(--line) + var(--thumb-under-name)
+        - 2 * (var(--thumb-w) * 0.8 + var(--thumb-gap))),
+      calc(100vh - 14px - var(--count, 5) * var(--thumb-w) * 0.8 - (var(--count, 5) - 1) * var(--thumb-gap))
+    );
   }
 }

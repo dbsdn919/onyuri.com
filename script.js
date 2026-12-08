@@ -1,12 +1,29 @@
 /*
-  Projects. Put photos in images/<folder>/ and list the file names here.
+  Projects. Photos live in images/<folder>/ (2400px) with a smaller copy in
+  images/<folder>/thumb/ for the thumbnails. List the file names in order.
   A project without photos shows grey placeholders, as in the Figma file.
 */
 const PROJECTS = [
-  { name: "Arya", folder: "arya", photos: [] },
-  { name: "Eojin", folder: "eojin", photos: [] },
-  { name: "Jeonghoon", folder: "jeonghoon", photos: [] },
-  { name: "Jinyoung", folder: "jinyoung", photos: [] },
+  {
+    name: "Arya",
+    folder: "arya",
+    photos: ["arya_01.jpg", "arya_02.jpg", "arya_03.jpg", "arya_04.jpg", "arya_05.jpg", "arya_06.jpg", "arya_07.jpg"],
+  },
+  {
+    name: "Eojin",
+    folder: "eojin",
+    photos: ["eojin_00.jpg", "eojin_01.jpg", "eojin_02.jpg", "eojin_03.jpg", "eojin_04.jpg", "eojin_05.jpg", "eojin_06.jpg"],
+  },
+  {
+    name: "Jeonghoon",
+    folder: "jeonghoon",
+    photos: ["jeonghoon_01.jpg", "jeonghoon_02.jpg", "jeonghoon_03.jpg", "jeonghoon_04.jpg"],
+  },
+  {
+    name: "Jinyoung",
+    folder: "jinyoung",
+    photos: ["jinyoung_01.jpg", "jinyoung_02.jpg", "jinyoung_03.jpg", "jinyoung_04.jpg", "jinyoung_05.jpg", "jinyoung_06.jpg", "jinyoung_07.jpg"],
+  },
 ];
 
 const PLACEHOLDER_COUNT = 5;
@@ -43,7 +60,10 @@ function photosOf(index) {
   if (project.photos.length === 0) {
     return Array.from({ length: PLACEHOLDER_COUNT }, () => null);
   }
-  return project.photos.map((file) => `images/${project.folder}/${file}`);
+  return project.photos.map((file) => ({
+    full: `images/${project.folder}/${file}`,
+    thumb: `images/${project.folder}/thumb/${file}`,
+  }));
 }
 
 function imageEl(src, alt) {
@@ -195,7 +215,9 @@ infoLabel.addEventListener("click", () => {
 
 function renderThumbs(index, interactive) {
   thumbs.replaceChildren();
-  photosOf(index).forEach((src, i) => {
+  const photos = photosOf(index);
+  thumbs.style.setProperty("--count", photos.length);
+  photos.forEach((photo, i) => {
     const el = document.createElement(interactive ? "button" : "div");
     el.className = "thumb";
     if (interactive) {
@@ -203,7 +225,7 @@ function renderThumbs(index, interactive) {
       el.setAttribute("aria-label", `${PROJECTS[index].name} ${i + 1}`);
       el.addEventListener("click", () => openViewer(i));
     }
-    if (src) el.appendChild(imageEl(src, ""));
+    if (photo) el.appendChild(imageEl(photo.thumb, ""));
     thumbs.appendChild(el);
   });
 }
@@ -285,9 +307,13 @@ function render() {
   } else {
     thumbs.style.removeProperty("--thumb-top");
   }
-  const key = `${shown}|${isSelectedRow}`;
+  // Only the chosen project's thumbnails open the viewer; a hover preview
+  // of another name is just a picture. The key must include that, or the
+  // preview's non-clickable thumbnails stay after the name is chosen.
+  const interactive = isSelectedRow && shown === selected;
+  const key = `${shown}|${interactive}`;
   if (shown !== null && key !== lastThumbs) {
-    renderThumbs(shown, isSelectedRow && shown === selected);
+    renderThumbs(shown, interactive);
   }
   lastThumbs = shown !== null ? key : "";
 
@@ -297,9 +323,14 @@ function render() {
   app.classList.toggle("viewer-open", viewing);
   if (viewing) {
     const photos = photosOf(selected);
-    const src = photos[state.photo];
+    const photo = photos[state.photo];
     viewerPhoto.replaceChildren();
-    if (src) viewerPhoto.appendChild(imageEl(src, `${PROJECTS[selected].name} ${state.photo + 1}`));
+    if (photo) {
+      viewerPhoto.appendChild(imageEl(photo.full, `${PROJECTS[selected].name} ${state.photo + 1}`));
+      // warm the cache for the next photo
+      const next = photos[(state.photo + 1) % photos.length];
+      if (next) new Image().src = next.full;
+    }
     viewerCount.textContent = `${state.photo + 1}/${photos.length}`;
   }
 }
