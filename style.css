@@ -121,10 +121,11 @@ body {
   -webkit-user-drag: none;
 }
 
+/* (inverted, because the menu blends by difference: see Menu row) */
 .info-body ::selection,
 .info-body::selection {
-  background: #000;
-  color: #fff;
+  background: #fff;
+  color: #000;
 }
 
 /* ---------- Menu row ---------- */
@@ -135,6 +136,20 @@ body {
   position: absolute;
   top: var(--row-top);
   z-index: 2;
+}
+
+/* Where text lies over a photo it shows in inverted colour: the menu is
+   drawn in the opposite colours and blended by difference, so on the
+   white page it reads exactly as before (white -> black, #3b3b3b ->
+   #c4c4c4) and over a picture it is the picture's negative. Blending the
+   whole block (not each line) keeps it working while parts of it move. */
+.logo,
+.work,
+.info {
+  --text: #fff;
+  --muted: #3b3b3b;   /* shows as #c4c4c4 */
+  color: var(--text);
+  mix-blend-mode: difference;
 }
 
 .logo {
@@ -572,6 +587,12 @@ body {
 /* ---------- Mobile (Figma frames 402 x 874) ---------- */
 
 @media (max-width: 600px) {
+  .logo,
+  .work,
+  .info {
+    --muted: #262626;   /* shows as #d9d9d9 */
+  }
+
   :root {
     --muted: #d9d9d9;
     --logo-x: 14px;
