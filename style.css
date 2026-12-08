@@ -267,6 +267,14 @@ body {
 }
 
 @media (hover: hover) and (min-width: 601px) {
+  /* Back: arrow before the text, text stays centred */
+  .viewer-back:hover::before {
+    content: "\2190";
+    position: absolute;
+    right: 100%;
+    margin-right: 0.5em;
+  }
+
   .info-body a:hover::after {
     content: "\2192";
     position: absolute;
