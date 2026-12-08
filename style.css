@@ -581,6 +581,12 @@ body {
   animation: none;
 }
 
+/* mobile: scrolling again after the list faded away brings it back */
+.work.is-open.is-revealing .work-label,
+.work.is-open.is-revealing .work-items button:not(.is-anchor) {
+  animation: intro-fade 300ms var(--ease-glide) backwards;
+}
+
 /* while a chosen name glides onto the row, the list holds still */
 .work.is-open.is-holding .work-label {
   animation: none;

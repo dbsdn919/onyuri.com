@@ -287,6 +287,10 @@ const THUMB_SWAP_MS = 250;
 let dragging = false;      // the list's place is set by the finger
 let scrollPos = 0;         // how far the list is pulled up, in px
 let wheelIdle = null;
+let scrollIdle = null;     // after settling: hide the rest of the list
+let revealing = null;
+const HIDE_AFTER_MS = 1000; // pause after the list settles before the rest fades
+const REVEAL_MS = 300;
 
 function canScrollProjects() {
   return mobile.matches && state.photo === null && !state.info &&
@@ -306,13 +310,20 @@ function nearestStop(pos) {
 
 // Start following: take the list from wherever it is now (even mid-glide)
 function beginScroll() {
+  clearTimeout(scrollIdle);
   if (dragging) return;
-  dragging = true;
   if (!state.open) {
+    // Work and the other names come back as soon as scrolling starts
     state.open = true;
     state.hovered = null;
     render();
+    if (!reduceMotion.matches) {
+      work.classList.add("is-revealing");
+      clearTimeout(revealing);
+      revealing = setTimeout(() => work.classList.remove("is-revealing"), REVEAL_MS);
+    }
   }
+  dragging = true; // from here the finger places the list
   scrollPos = work.getBoundingClientRect().top - workList.getBoundingClientRect().top;
   workList.getAnimations().forEach((a) => a.cancel());
   workList.style.top = `${-scrollPos}px`;
@@ -353,6 +364,15 @@ function endScroll(velocity = 0) {
       { duration: SNAP_MS, easing: EASE_SETTLE }
     );
   }
+  // A pause on a project: Work and the other names fade away
+  clearTimeout(scrollIdle);
+  scrollIdle = setTimeout(() => {
+    if (dragging || !state.open || state.selected === null || !mobile.matches) return;
+    fadeNextClose = true;
+    state.open = false;
+    state.hovered = null;
+    render();
+  }, SNAP_MS + HIDE_AFTER_MS);
 }
 
 let touchStartY = null;
@@ -361,15 +381,10 @@ let touchT = 0;
 let velocity = 0;
 let swiping = false;
 
-document.addEventListener("touchstart", (event) => {
-  touchStartY = event.touches[0].clientY;
-  touchY = touchStartY;
-  touchT = event.timeStamp;
-  velocity = 0;
-  swiping = false;
-}, { passive: true });
-
-document.addEventListener("touchmove", (event) => {
+// Move/end listeners go on the touched element itself: thumbnails are
+// rebuilt as the selection changes, and a removed element's touch events
+// no longer bubble up to the document.
+function onTouchMove(event) {
   if (touchStartY === null || !canScrollProjects()) return;
   const y = event.touches[0].clientY;
   if (!swiping && Math.abs(y - touchStartY) < TAP_SLOP) return; // still a tap
@@ -383,14 +398,30 @@ document.addEventListener("touchmove", (event) => {
   moveScroll(scrollPos + (touchY - y));
   touchY = y;
   touchT = event.timeStamp;
-}, { passive: false });
+}
 
-document.addEventListener("touchend", () => {
+function onTouchEnd(event) {
+  const target = event.currentTarget;
+  target.removeEventListener("touchmove", onTouchMove);
+  target.removeEventListener("touchend", onTouchEnd);
+  target.removeEventListener("touchcancel", onTouchEnd);
   if (swiping) endScroll(velocity);
   touchStartY = null;
   touchY = null;
   swiping = false;
-});
+}
+
+document.addEventListener("touchstart", (event) => {
+  touchStartY = event.touches[0].clientY;
+  touchY = touchStartY;
+  touchT = event.timeStamp;
+  velocity = 0;
+  swiping = false;
+  const target = event.target;
+  target.addEventListener("touchmove", onTouchMove, { passive: false });
+  target.addEventListener("touchend", onTouchEnd);
+  target.addEventListener("touchcancel", onTouchEnd);
+}, { passive: true });
 
 document.addEventListener("wheel", (event) => {
   if (!canScrollProjects()) return;
@@ -642,6 +673,7 @@ function animateOut(el, lines, done, fadeOnly = false) {
 
 let glide = null; // the chosen name moving onto the row
 let quietClose = false; // list opened from a project closes without motion
+let fadeNextClose = false; // the next close fades (mobile, after scrolling)
 
 function cancelWorkClose() {
   clearTimeout(workClosing);
@@ -702,7 +734,13 @@ function render() {
       const stay = chosen ? null : selected === null ? workLabel : itemButtons[selected];
       const lines = [workLabel, ...itemButtons].filter((line) => line !== stay);
       if (stay) stay.classList.add("is-staying");
-      workClosing = animateOut(work, quiet || chosen ? [] : lines, finish);
+      if (fadeNextClose) {
+        // a pause after scrolling on mobile: the others just fade
+        workClosing = animateOut(work, lines, finish, true);
+      } else {
+        workClosing = animateOut(work, quiet || chosen ? [] : lines, finish);
+      }
+      fadeNextClose = false;
     }
   }
   wasOpen = open;
