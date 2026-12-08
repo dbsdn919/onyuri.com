@@ -208,6 +208,7 @@ const mobile = window.matchMedia("(max-width: 600px)");
 /* From a chosen project back to the plain list: the thumbnails fade
    out first, then the list glides down until Work is on the row. */
 const THUMBS_OUT_MS = 250;
+const COLOR_MS = 400; // names going grey / back to black
 let leaving = null; // thumbnails fading before the list moves
 let returning = null; // timer: list gliding back to Work
 
@@ -220,19 +221,21 @@ function backToWork() {
     state.selected = null;
     state.hovered = null;
     quietClose = false; // now a plain Work list: it closes with motion
+    // Work is underlined at once; every name (the old choice too) stays
+    // grey until Work is back on the row, then they turn black.
+    if (!reduceMotion.matches) {
+      clearTimeout(returning);
+      returning = setTimeout(() => {
+        returning = null;
+        // grey -> black on the same curve
+        work.classList.add("is-settling");
+        render();
+        setTimeout(() => work.classList.remove("is-settling"), COLOR_MS);
+      }, MORPH_MS);
+    }
     render();
     thumbs.getAnimations().forEach((a) => a.cancel());
     morph(workList, listFrom);
-    // Keep the chosen-project look (others grey, the name underlined)
-    // until Work is back on the row, then everything turns black.
-    if (reduceMotion.matches) return;
-    work.classList.add("is-focusing");
-    itemButtons[project].classList.add("is-active", "is-underlined");
-    clearTimeout(returning);
-    returning = setTimeout(() => {
-      returning = null;
-      render();
-    }, MORPH_MS);
   };
 
   if (leaving || reduceMotion.matches || !thumbs.classList.contains("is-visible")) {
@@ -244,6 +247,7 @@ function backToWork() {
     easing: EASE_GLIDE,
     fill: "forwards",
   });
+  work.classList.add("is-returning"); // Work underlined, names grey, at once
   leaving.finished.then(glideList, () => { leaving = null; });
 }
 
@@ -609,6 +613,7 @@ function render() {
   work.classList.toggle("is-open", shownOpen);
   work.classList.toggle("is-selected", selected !== null);
   work.classList.toggle("is-focusing", shownOpen && (hovered !== null || selected !== null));
+  work.classList.toggle("is-returning", returning !== null || leaving !== null);
   workLabel.setAttribute("aria-expanded", String(open));
   workCurrent.textContent = selected !== null ? PROJECTS[selected].name : "";
 

@@ -225,6 +225,8 @@ body {
   color: var(--text);
 }
 
+
+
 /* Selected project: list opens upwards, keeping the project on the row */
 .work.is-selected .work-label {
   display: none;
@@ -242,6 +244,22 @@ body {
 
 .work-current {
   display: none;
+}
+
+/* Clicking Work from a chosen project: Work is underlined at once and all
+   names (the old choice too) stay grey until Work is back on the row */
+.work.is-open.is-returning .work-label {
+  text-decoration: underline;
+}
+
+.work.is-open.is-returning .work-items button {
+  color: var(--muted);
+  text-decoration: none;
+}
+
+.work.is-returning .work-items button,
+.work.is-settling .work-items button {
+  transition: color 400ms var(--ease-glide);   /* COLOR_MS in script.js */
 }
 
 .work.is-selected:not(.is-open) .work-current {
