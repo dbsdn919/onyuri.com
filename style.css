@@ -1,7 +1,8 @@
 /*
   Layout follows the Figma frames (1512 x 982).
   Horizontal positions scale with the viewport width, the menu row
-  sits on the vertical centre, and text stays 14px.
+  sits on the vertical centre, and text is 16px (Figma 14px, enlarged
+  on purpose). Below 600px the mobile frames (402 x 874) apply.
 */
 
 :root {
@@ -36,6 +37,9 @@
   /* Viewer: 797.549 x 638.04, centred */
   --viewer-w: min(52.748vw, calc(64.974vh * 1.25));
   --viewer-gap: 20.38px;
+  --viewer-ratio: 797.549 / 638.04;
+  --count-tracking: 0.2em;         /* 2.8px at 14px */
+  --back-bottom: 40.56px;          /* Back at y = 925.44 */
 }
 
 *,
@@ -71,6 +75,7 @@ ul {
 
 a,
 button {
+  -webkit-tap-highlight-color: transparent;
   color: inherit;
   font: inherit;
   line-height: inherit;
@@ -309,7 +314,7 @@ body {
 .viewer-photo {
   display: block;
   width: 100%;
-  aspect-ratio: 797.549 / 638.04;
+  aspect-ratio: var(--viewer-ratio);
   background: var(--placeholder);
   cursor: e-resize;
   overflow: hidden;
@@ -331,10 +336,12 @@ body {
 
 .viewer-count {
   top: calc(100% + var(--viewer-gap));
+  letter-spacing: var(--count-tracking);
 }
 
+/* Back sits near the bottom of the screen */
 .viewer-back {
-  top: calc(100% + var(--viewer-gap) * 2 + var(--line));
+  bottom: var(--back-bottom);
 }
 
 .viewer-open .logo,
@@ -342,4 +349,77 @@ body {
 .viewer-open .info,
 .viewer-open .thumbs {
   visibility: hidden;
+}
+
+/* ---------- Mobile (Figma frames 402 x 874) ---------- */
+
+@media (max-width: 600px) {
+  :root {
+    --muted: #d9d9d9;               /* mobile frames use #d9d9d9 */
+    --logo-x: 14px;
+    --work-x: 56.7164vw;            /* x = 228 */
+
+    /* Thumbnails: a column left of the list, 116.258 x 93.006, gap 4.757 */
+    --thumb-w: 28.9199vw;
+    --thumb-gap: 1.1834vw;
+    --thumb-x: 25.1790vw;           /* x = 101.22 */
+    --thumb-under-name: 1.76px;     /* third thumbnail starts at y = 446.76 */
+
+    /* Info: details 17.14px under the row, left and right columns */
+    --info-top: 17.14px;
+
+    /* Viewer: 374 x 321.6, 14px side margins */
+    --viewer-w: calc(100vw - 28px);
+    --viewer-ratio: 374 / 321.6;
+    --viewer-gap: 16.76px;
+    --count-tracking: 0.15em;       /* 2.1px at 14px */
+    --back-bottom: 41.24px;         /* Back at y = 816.76 */
+  }
+
+  .work {
+    width: auto;
+  }
+
+  .work-list {
+    width: auto;
+  }
+
+  .info {
+    left: auto;
+    right: 14px;
+  }
+
+  /* Work is dimmed while Info is open */
+  .info-open .work-label,
+  .info-open .work-current {
+    color: var(--muted);
+  }
+
+  .info-body {
+    position: fixed;
+    left: 14px;
+    right: 14px;
+    top: calc(var(--row-top) + var(--line) + var(--info-top));
+  }
+
+  .info.is-open .info-body {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+  }
+
+  .info-group + .info-group {
+    margin-top: 0;
+    align-items: flex-end;
+    text-align: right;
+  }
+
+  .thumbs,
+  .thumbs.is-selected {
+    flex-direction: column;
+    left: var(--thumb-x);
+    /* the third thumbnail starts just under the selected name */
+    top: calc(var(--row-top) + var(--line) + var(--thumb-under-name)
+      - 2 * (var(--thumb-w) * 0.8 + var(--thumb-gap)));
+  }
 }

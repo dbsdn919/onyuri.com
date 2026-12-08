@@ -97,6 +97,7 @@ function selectProject(index) {
 }
 
 const canHover = window.matchMedia("(hover: hover)").matches;
+const mobile = window.matchMedia("(max-width: 600px)");
 
 work.addEventListener("mouseenter", () => {
   if (canHover) openWork();
@@ -114,7 +115,59 @@ workLabel.addEventListener("click", () => {
   }
 });
 workCurrent.addEventListener("click", openWork);
-workLabel.addEventListener("focus", openWork);
+workLabel.addEventListener("focus", () => {
+  if (canHover) openWork();
+});
+
+/* ---------- Mobile: scrolling steps through the projects ---------- */
+
+const SCROLL_STEP = 40; // px of swipe or wheel per project
+let scrollAcc = 0;
+let touchY = null;
+
+function canScrollProjects() {
+  return mobile.matches && state.photo === null && !state.info &&
+    (state.open || state.selected !== null);
+}
+
+function scrollProjects(delta) {
+  scrollAcc += delta;
+  while (Math.abs(scrollAcc) >= SCROLL_STEP) {
+    const dir = Math.sign(scrollAcc);
+    scrollAcc -= dir * SCROLL_STEP;
+    const current = state.selected === null ? -1 : state.selected;
+    const next = Math.min(PROJECTS.length - 1, Math.max(0, current + dir));
+    if (next !== state.selected) {
+      state.selected = next;
+      state.open = true;
+      state.hovered = null;
+      render();
+    }
+  }
+}
+
+document.addEventListener("touchstart", (event) => {
+  touchY = event.touches[0].clientY;
+  scrollAcc = 0;
+}, { passive: true });
+
+document.addEventListener("touchmove", (event) => {
+  if (touchY === null || !canScrollProjects()) return;
+  const y = event.touches[0].clientY;
+  event.preventDefault();
+  scrollProjects(touchY - y);
+  touchY = y;
+}, { passive: false });
+
+document.addEventListener("touchend", () => {
+  touchY = null;
+});
+
+document.addEventListener("wheel", (event) => {
+  if (!canScrollProjects()) return;
+  event.preventDefault();
+  scrollProjects(event.deltaY);
+}, { passive: false });
 
 /* ---------- Info ---------- */
 
@@ -205,6 +258,7 @@ function render() {
 
   // Info
   info.classList.toggle("is-open", state.info);
+  app.classList.toggle("info-open", state.info);
   infoLabel.setAttribute("aria-expanded", String(state.info));
 
   // Thumbnails: preview while hovering a name, fixed once a project is chosen
