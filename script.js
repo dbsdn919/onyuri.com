@@ -441,13 +441,54 @@ document.addEventListener("wheel", (event) => {
 
 /* ---------- Info ---------- */
 
-infoLabel.addEventListener("click", () => {
-  state.info = !state.info;
-  if (state.info) {
+const TIDY_MS = 250;
+let tidying = false;
+
+function openInfo() {
+  state.info = true;
+  state.selected = null;
+  state.open = false;
+  render();
+}
+
+/* Mobile, with a project chosen (or the list open): first tidy Work away
+   (thumbnails and the list fade, Work comes back on the row), then Info
+   opens. */
+function tidyThenOpenInfo() {
+  tidying = true;
+  clearTimeout(scrollIdle);
+  const fade = (els, from, to) =>
+    els.map((el) => el.animate([{ opacity: from }, { opacity: to }], {
+      duration: TIDY_MS, easing: EASE_GLIDE, fill: "forwards",
+    }));
+  const out = fade([workList, thumbs], 1, 0);
+  out[0].finished.then(() => {
     state.selected = null;
     state.open = false;
+    state.hovered = null;
+    render();
+    out.forEach((a) => a.cancel());
+    const back = fade([workList], 0, 1);
+    back[0].finished.then(() => {
+      back.forEach((a) => a.cancel());
+      tidying = false;
+      openInfo();
+    });
+  });
+}
+
+infoLabel.addEventListener("click", () => {
+  if (tidying) return;
+  if (state.info) {
+    state.info = false;
+    render();
+    return;
   }
-  render();
+  if (mobile.matches && !reduceMotion.matches && (state.selected !== null || state.open)) {
+    tidyThenOpenInfo();
+    return;
+  }
+  openInfo();
 });
 
 /* ---------- Thumbnails ---------- */
