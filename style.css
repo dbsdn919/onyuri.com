@@ -9,12 +9,12 @@
   --muted: #c4c4c4;
   --placeholder: #d9d9d9;
 
-  --font-size: 14px;
-  --line: 16px;        /* text box height in Figma */
+  --font-size: 16px;
+  --line: 18px;        /* normal line height of 16px text (Figma: 16px for 14px) */
   --list-gap: 3px;     /* Work list item gap */
 
   /* Menu row: top of text at y=484 when the frame is 982 high */
-  --row-top: calc(50vh - 7px);
+  --row-top: calc(50vh - 9px);   /* keeps the text centred on the same line as in Figma */
   --work-x: 50vw;                  /* x = 756  */
   --info-x: 70.5654vw;             /* x = 1066.95 */
   --logo-x: 60px;
@@ -94,6 +94,30 @@ button {
   position: relative;
   min-height: 100vh;
   overflow: hidden;
+}
+
+/* ---------- Text selection ---------- */
+
+/* Only the Info details can be selected: white on black */
+body {
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.info-body,
+.info-body * {
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+.info-body a {
+  -webkit-user-drag: none;
+}
+
+.info-body ::selection,
+.info-body::selection {
+  background: #000;
+  color: #fff;
 }
 
 /* ---------- Menu row ---------- */

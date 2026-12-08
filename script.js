@@ -10,7 +10,8 @@ const PROJECTS = [
 ];
 
 const PLACEHOLDER_COUNT = 5;
-const ROW_STEP = 16 + 3; // line height + list gap
+const LINE = 18; // keep in sync with --line in style.css
+const ROW_STEP = LINE + 3; // line height + list gap
 
 const app = document.getElementById("app");
 const work = document.getElementById("work");
@@ -214,7 +215,7 @@ function render() {
   if (open && hovered !== null && hovered !== selected) {
     // Follow the hovered name: its bottom edge + 8px
     const listTop = selected !== null ? -(selected + 1) * ROW_STEP : 0;
-    const nameBottom = listTop + (hovered + 1) * ROW_STEP + 16;
+    const nameBottom = listTop + (hovered + 1) * ROW_STEP + LINE;
     thumbs.style.setProperty("--thumb-top", `calc(${nameBottom}px + var(--thumb-gap-preview))`);
   } else {
     thumbs.style.removeProperty("--thumb-top");
