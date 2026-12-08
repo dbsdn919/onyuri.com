@@ -299,7 +299,7 @@ let scrollPos = 0;         // how far the list is pulled up, in px
 let wheelIdle = null;
 let scrollIdle = null;     // after settling: hide the rest of the list
 let revealing = null;
-const HIDE_AFTER_MS = 1000; // pause after the list settles before the rest fades
+const HIDE_AFTER_MS = 400;  // pause after the list settles before the rest fades
 const REVEAL_MS = 300;
 
 // The rest of the list (faded away after scrolling) comes back with a fade
