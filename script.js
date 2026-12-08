@@ -682,7 +682,18 @@ function step(delta) {
   render();
 }
 
-viewerPhoto.addEventListener("click", () => step(1));
+// Left half goes back, right half goes forward; the cursor shows which.
+const onLeftHalf = (event) => {
+  const r = viewerPhoto.getBoundingClientRect();
+  return event.clientX < r.left + r.width / 2;
+};
+viewerPhoto.addEventListener("mousemove", (event) => {
+  viewerPhoto.classList.toggle("is-left", onLeftHalf(event));
+});
+viewerPhoto.addEventListener("click", (event) => {
+  // keyboard "click" (Enter/Space) has no position: go forward
+  step(event.detail > 0 && onLeftHalf(event) ? -1 : 1);
+});
 viewerBack.addEventListener("click", closeViewer);
 
 document.addEventListener("keydown", (event) => {

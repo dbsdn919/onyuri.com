@@ -411,8 +411,12 @@ body {
   display: block;
   width: 100%;
   aspect-ratio: var(--viewer-ratio);
-  cursor: e-resize;
+  cursor: e-resize;           /* right half: next */
   overflow: hidden;
+}
+
+.viewer-photo.is-left {
+  cursor: w-resize;           /* left half: previous */
 }
 
 /* the loaded thumbnail sits underneath; the sharp photo covers it */
