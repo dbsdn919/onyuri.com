@@ -497,6 +497,14 @@ document.addEventListener("keydown", (event) => {
 /* ---------- Render ---------- */
 
 let lastThumbs = "";
+
+// Desktop: thumbnails always sit where they appear under the last name
+// (Jinyoung) of the open list, for previews and the chosen project alike.
+// (Mobile places its column in CSS.)
+thumbs.style.setProperty(
+  "--thumb-top",
+  `calc(${nameTop(PROJECTS.length - 1) + LINE}px + var(--thumb-gap-preview))`
+);
 let wasOpen = false;
 let wasInfo = false;
 let lastSelected = null;
@@ -625,14 +633,6 @@ function render() {
   const isSelectedRow = selected !== null;
   thumbs.classList.toggle("is-visible", shown !== null);
   thumbs.classList.toggle("is-selected", isSelectedRow);
-  if (open && hovered !== null && hovered !== selected) {
-    // Follow the hovered name: its bottom edge + 8px
-    const listTop = selected !== null ? -nameTop(selected) : 0;
-    const nameBottom = listTop + nameTop(hovered) + LINE;
-    thumbs.style.setProperty("--thumb-top", `calc(${nameBottom}px + var(--thumb-gap-preview))`);
-  } else {
-    thumbs.style.removeProperty("--thumb-top");
-  }
   // Only the chosen project's thumbnails open the viewer; a hover preview
   // of another name is just a picture. The key must include that, or the
   // preview's non-clickable thumbnails stay after the name is chosen.
