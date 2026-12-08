@@ -7,7 +7,7 @@
 
 :root {
   --text: #000;
-  --muted: #c4c4c4;
+  --muted: #d9d9d9;               /* Figma desktop #c4c4c4, mobile #d9d9d9: unified to the lighter */
   --placeholder: #d9d9d9;
 
   --font-size: 16px;
@@ -39,7 +39,7 @@
   --viewer-gap: 20.38px;
   --viewer-ratio: 797.549 / 638.04;
   --count-tracking: 0.2em;         /* 2.8px at 14px */
-  --back-bottom: 40.56px;          /* Back at y = 925.44 */
+  --back-bottom: 40px;             /* Figma 40.56 / mobile 41.24, unified */
 }
 
 *,
@@ -355,7 +355,6 @@ body {
 
 @media (max-width: 600px) {
   :root {
-    --muted: #d9d9d9;               /* mobile frames use #d9d9d9 */
     --logo-x: 14px;
     --work-x: 56.7164vw;            /* x = 228 */
 
@@ -365,15 +364,13 @@ body {
     --thumb-x: 25.1790vw;           /* x = 101.22 */
     --thumb-under-name: 1.76px;     /* third thumbnail starts at y = 446.76 */
 
-    /* Info: details 17.14px under the row, left and right columns */
-    --info-top: 17.14px;
+    /* Info: left and right columns, 18px under the row like desktop (Figma 17.14) */
 
     /* Viewer: 374 x 321.6, 14px side margins */
     --viewer-w: calc(100vw - 28px);
     --viewer-ratio: 374 / 321.6;
     --viewer-gap: 16.76px;
     --count-tracking: 0.15em;       /* 2.1px at 14px */
-    --back-bottom: 41.24px;         /* Back at y = 816.76 */
   }
 
   .work {
