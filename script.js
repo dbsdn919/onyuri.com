@@ -688,7 +688,8 @@ const onLeftHalf = (event) => {
   const r = viewerPhoto.getBoundingClientRect();
   return event.clientX < r.left + r.width / 2;
 };
-// "Prev" / "Next" follows the pointer, on the side it goes to (mouse only)
+// With a mouse the pointer itself is hidden over the photo and the word
+// "Prev" / "Next" takes its place
 const viewerHint = document.getElementById("viewer-hint");
 
 function showHint(event) {
@@ -697,8 +698,8 @@ function showHint(event) {
   if (!canHover.matches) return;
   viewerHint.textContent = left ? "Prev" : "Next";
   viewerHint.classList.add("is-shown"); // shown first, so its width can be measured
-  // Prev sits left of the pointer, Next right of it
-  const x = left ? event.clientX - 16 - viewerHint.offsetWidth : event.clientX + 16;
+  // the word stands in for the pointer: centred on it
+  const x = event.clientX - viewerHint.offsetWidth / 2;
   viewerHint.style.transform = `translate(${x}px, ${event.clientY - 9}px)`;
 }
 
