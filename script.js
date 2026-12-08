@@ -176,7 +176,6 @@ function closeWork() {
 const MORPH_MS = 550;
 const EASE_GLIDE = "cubic-bezier(0.45, 0.05, 0.2, 1)";
 const FLY_MS = 400; // thumbnail <-> viewer
-const STEP_MS = 380; // mobile: one scroll step through the projects
 
 function morph(el, from, duration = MORPH_MS) {
   const to = el.getBoundingClientRect();
@@ -276,74 +275,130 @@ work.addEventListener("focusout", (event) => {
   if (state.open && event.relatedTarget && !work.contains(event.relatedTarget)) closeWork();
 });
 
-/* ---------- Mobile: scrolling steps through the projects ---------- */
+/* ---------- Mobile: scrolling through the projects ---------- */
 
-const SCROLL_STEP = 40; // px of swipe or wheel per project
-let scrollAcc = 0;
-let touchY = null;
+/* The list follows the finger (or wheel) 1:1 like a picker; the project
+   nearest the menu row is selected as it passes, and on release the list
+   settles on it. Work itself is the stop above the first project. */
+const TAP_SLOP = 10;       // finger movement below this is still a tap
+const SNAP_MS = 320;
+const EASE_SETTLE = "cubic-bezier(0.25, 0.8, 0.25, 1)";
+const THUMB_SWAP_MS = 250;
+let dragging = false;      // the list's place is set by the finger
+let scrollPos = 0;         // how far the list is pulled up, in px
+let wheelIdle = null;
 
 function canScrollProjects() {
   return mobile.matches && state.photo === null && !state.info &&
     (state.open || state.selected !== null);
 }
 
-function scrollProjects(delta) {
-  scrollAcc += delta;
-  while (Math.abs(scrollAcc) >= SCROLL_STEP) {
-    const dir = Math.sign(scrollAcc);
-    scrollAcc -= dir * SCROLL_STEP;
-    // -1 is Work itself: scrolling up past the first project goes back to it
-    const current = state.selected === null ? -1 : state.selected;
-    const next = Math.min(PROJECTS.length - 1, Math.max(-1, current + dir));
-    if (next !== current) {
-      const listFrom = workList.getBoundingClientRect();
-      state.selected = next === -1 ? null : next;
-      state.open = true;
-      state.hovered = null;
-      render();
-      // the list glides to its new place; new thumbnails fade in
-      if (!reduceMotion.matches) {
-        workList.getAnimations().forEach((a) => a.cancel());
-        morph(workList, listFrom, STEP_MS);
-        thumbs.getAnimations().forEach((a) => a.cancel());
-        if (state.selected !== null) {
-          thumbs.animate([{ opacity: 0 }, { opacity: 1 }], { duration: STEP_MS, easing: EASE_GLIDE });
-        }
-      }
+const stopOf = (index) => (index === null ? 0 : nameTop(index));
+const maxPos = () => nameTop(PROJECTS.length - 1);
+
+function nearestStop(pos) {
+  let best = null;
+  for (let i = 0; i < PROJECTS.length; i++) {
+    if (Math.abs(nameTop(i) - pos) < Math.abs(stopOf(best) - pos)) best = i;
+  }
+  return best;
+}
+
+// Start following: take the list from wherever it is now (even mid-glide)
+function beginScroll() {
+  if (dragging) return;
+  dragging = true;
+  if (!state.open) {
+    state.open = true;
+    state.hovered = null;
+    render();
+  }
+  scrollPos = work.getBoundingClientRect().top - workList.getBoundingClientRect().top;
+  workList.getAnimations().forEach((a) => a.cancel());
+  workList.style.top = `${-scrollPos}px`;
+}
+
+function moveScroll(pos) {
+  // past either end the list gives a little, then resists
+  const max = maxPos();
+  const over = pos < 0 ? pos : pos > max ? pos - max : 0;
+  scrollPos = pos - over + over * 0.3;
+  workList.style.top = `${-scrollPos}px`;
+
+  const next = nearestStop(scrollPos);
+  if (next !== state.selected) {
+    state.selected = next;
+    state.hovered = null;
+    render();
+    thumbs.getAnimations().forEach((a) => a.cancel());
+    if (next !== null && !reduceMotion.matches) {
+      thumbs.animate([{ opacity: 0 }, { opacity: 1 }], { duration: THUMB_SWAP_MS, easing: EASE_GLIDE });
     }
   }
 }
 
-const TAP_SLOP = 10; // finger movement below this is still a tap
+// Let go: settle on the chosen stop (a flick carries a little further)
+function endScroll(velocity = 0) {
+  if (!dragging) return;
+  const releasedAt = scrollPos;
+  const target = nearestStop(Math.min(maxPos(), Math.max(0, scrollPos + velocity * 120)));
+  moveScroll(stopOf(target));
+  dragging = false;
+  render();
+  workList.getAnimations().forEach((a) => a.cancel());
+  const dy = stopOf(target) - releasedAt; // start from where it was let go
+  if (!reduceMotion.matches && Math.abs(dy) > 0.5) {
+    workList.animate(
+      [{ transform: `translateY(${dy}px)` }, { transform: "none" }],
+      { duration: SNAP_MS, easing: EASE_SETTLE }
+    );
+  }
+}
+
 let touchStartY = null;
+let touchY = null;
+let touchT = 0;
+let velocity = 0;
 let swiping = false;
 
 document.addEventListener("touchstart", (event) => {
   touchStartY = event.touches[0].clientY;
   touchY = touchStartY;
+  touchT = event.timeStamp;
+  velocity = 0;
   swiping = false;
-  scrollAcc = 0;
 }, { passive: true });
 
 document.addEventListener("touchmove", (event) => {
   if (touchStartY === null || !canScrollProjects()) return;
   const y = event.touches[0].clientY;
   if (!swiping && Math.abs(y - touchStartY) < TAP_SLOP) return; // still a tap
-  swiping = true;
   event.preventDefault();
-  scrollProjects(touchY - y);
+  if (!swiping) {
+    swiping = true;
+    beginScroll();
+  }
+  const dt = Math.max(1, event.timeStamp - touchT);
+  velocity = 0.8 * ((touchY - y) / dt) + 0.2 * velocity; // px per ms, smoothed
+  moveScroll(scrollPos + (touchY - y));
   touchY = y;
+  touchT = event.timeStamp;
 }, { passive: false });
 
 document.addEventListener("touchend", () => {
+  if (swiping) endScroll(velocity);
   touchStartY = null;
   touchY = null;
+  swiping = false;
 });
 
 document.addEventListener("wheel", (event) => {
   if (!canScrollProjects()) return;
   event.preventDefault();
-  scrollProjects(event.deltaY);
+  beginScroll();
+  moveScroll(scrollPos + event.deltaY * 0.5);
+  clearTimeout(wheelIdle);
+  wheelIdle = setTimeout(() => endScroll(0), 140);
 }, { passive: false });
 
 /* ---------- Info ---------- */
@@ -669,7 +724,7 @@ function render() {
 
   // With a project selected the list opens upwards so that the project
   // name stays on the menu row. While closing it keeps its place.
-  if (workClosing === null) {
+  if (workClosing === null && !dragging) {
     workList.style.top =
       open && selected !== null ? `${-nameTop(selected)}px` : "0px";
   }

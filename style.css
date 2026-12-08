@@ -566,7 +566,6 @@ body {
 }
 
 .work.is-open .work-items button,
-.work.is-selected.is-open .work-label,
 .info.is-open .info-group > * {
   animation: reveal-move 550ms var(--ease-glide) calc(var(--i, 0) * 40ms) backwards;
 }
@@ -650,6 +649,13 @@ body {
   .work,
   .info {
     --muted: #262626;   /* shows as #d9d9d9 */
+  }
+
+  /* no hover on phones: grey <-> black always eases while scrolling */
+  .work-label,
+  .work-current,
+  .work-items button {
+    transition: color 300ms var(--ease-glide);
   }
 
   :root {
