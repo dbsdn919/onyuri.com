@@ -436,17 +436,17 @@ body {
 }
 
 .logo {
-  animation: intro-fade 1400ms var(--ease-glide) 150ms backwards;
+  animation: intro-fade 1150ms var(--ease-glide) 120ms backwards;
 }
 
 .work,
 .info {
-  animation: intro-move 1600ms var(--ease-glide) var(--intro-delay) backwards;
+  animation: intro-move 1300ms var(--ease-glide) var(--intro-delay) backwards;
 }
 
 /* starts once On Yuri is nearly in */
-.work { --intro-delay: 1100ms; }
-.info { --intro-delay: 1250ms; }
+.work { --intro-delay: 900ms; }
+.info { --intro-delay: 1020ms; }
 
 @media (prefers-reduced-motion: reduce) {
   .logo,
