@@ -435,8 +435,8 @@ body {
 
 /* with a mouse, only the word shows (no pointer) over the photo */
 @media (hover: hover) {
-  .viewer-photo,
-  .viewer-photo.is-left {
+  .viewer .viewer-photo,
+  .viewer .viewer-photo.is-left {
     cursor: none;
   }
 }
