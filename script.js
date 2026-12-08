@@ -58,11 +58,20 @@ const PROJECTS = [
 ];
 
 const PLACEHOLDER_COUNT = 5;
-const LINE = 18; // keep in sync with --line in style.css
-const ROW_STEP = LINE + 3; // line height + list gap
+// Line height comes from --line in style.css: 18px (16px text) on
+// desktop, 16px (14px text) on mobile. DESK_LINE is the desktop value.
+const DESK_LINE = 18;
+let LINE = DESK_LINE;
+const readLine = () => {
+  LINE = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--line")) || DESK_LINE;
+};
+readLine();
+const LIST_GAP = 3; // keep in sync with --list-gap
 const WORK_GAP = 18; // Work -> first name, keep in sync with --info-top
 // top of name i inside the open list, measured from the Work label's top
-const nameTop = (i) => LINE + WORK_GAP + i * ROW_STEP;
+const nameTop = (i) => LINE + WORK_GAP + i * (LINE + LIST_GAP);
+// the same on desktop, where the thumbnail row is placed
+const deskNameTop = (i) => DESK_LINE + WORK_GAP + i * (DESK_LINE + LIST_GAP);
 
 const app = document.getElementById("app");
 const work = document.getElementById("work");
@@ -215,6 +224,11 @@ function selectProject(index, byKeyboard = false) {
 }
 
 const mobile = window.matchMedia("(max-width: 600px)");
+// crossing 600px changes the line height: re-place the list
+mobile.addEventListener("change", () => {
+  readLine();
+  render();
+});
 
 /* From a chosen project back to the plain list: the thumbnails fade
    out first, then the list glides down until Work is on the row. */
@@ -554,7 +568,7 @@ function renderThumbs(index, interactive) {
   }).join(", ");
   // Desktop rows also stay 14px above the bottom on a short screen (a
   // phone on its side): they start this far below the screen's middle.
-  const below = nameTop(PROJECTS.length - 1) + LINE + 8 - 9; // --thumb-top, --row-top
+  const below = deskNameTop(PROJECTS.length - 1) + DESK_LINE + 8 - DESK_LINE / 2; // --thumb-top, --row-top
   thumbs.style.setProperty("--fit-h",
     `min(9.7146vw, calc(50 * var(--vh) - ${below + 14}px), ${fits("r", "100vw - 120px")})`);
   thumbs.style.setProperty("--fit-w", `min(28.9199vw, ${fits("inv", "100 * var(--vh) - 28px")})`);
@@ -789,7 +803,7 @@ function setThumbsVisible(visible) {
 // (Mobile places its column in CSS.)
 thumbs.style.setProperty(
   "--thumb-top",
-  `calc(${nameTop(PROJECTS.length - 1) + LINE}px + var(--thumb-gap-preview))`
+  `calc(${deskNameTop(PROJECTS.length - 1) + DESK_LINE}px + var(--thumb-gap-preview))`
 );
 let wasOpen = false;
 let wasInfo = false;

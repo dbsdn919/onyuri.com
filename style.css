@@ -21,7 +21,7 @@
   --list-gap: 3px;     /* Work list item gap */
 
   /* Menu row: top of text at y=484 when the frame is 982 high */
-  --row-top: calc(50 * var(--vh) - 9px);   /* keeps the text centred on the same line as in Figma */
+  --row-top: calc(50 * var(--vh) - var(--line) / 2);   /* keeps the text centred on the same line as in Figma */
   --work-x: 50vw;                  /* x = 756  */
   --info-x: 70.5654vw;             /* x = 1066.95 */
   --logo-x: 60px;
@@ -737,6 +737,9 @@ body {
   }
 
   :root {
+    /* smaller text on phones: 14px, as in the Figma mobile frames */
+    --font-size: 14px;
+    --line: 16px;
     --muted: #d9d9d9;
     --logo-x: 14px;
     --work-x: 56.7164vw;            /* x = 228 */
