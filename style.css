@@ -22,9 +22,8 @@
   /* Thumbnails: 183.606 x 146.885, gap 13.566 */
   --thumb-w: 12.1433vw;
   --thumb-gap: 0.8972vw;
-  /* Figma y = 565 overlaps the last list item; moved under the list
-     with the same 9px gap as the selected state (proposed correction) */
-  --thumb-top-preview: 101px;
+  /* Thumbnails sit behind the Work text, so the list may overlap them */
+  --thumb-top-preview: 81px;       /* y = 565 */
   --thumb-top-selected: 25.11px;   /* y = 509.11 */
 
   /* Info: Figma has 17.54 / 19.47, unified to 18px (proposed correction).
