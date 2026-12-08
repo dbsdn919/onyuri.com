@@ -130,17 +130,24 @@ function preloadThumbs() {
 
 /* ---------- Work list ---------- */
 
+const canHover = window.matchMedia("(hover: hover)");
+
 const itemButtons = PROJECTS.map((project, index) => {
   const li = document.createElement("li");
   const button = document.createElement("button");
   button.type = "button";
   button.textContent = project.name;
   button.style.setProperty("--i", index + 1);   // reveal order (Work label is 0)
+  // Hover previews only where there is a real pointer that hovers; on
+  // touch-only screens a tap must not leave a "hover" behind. Keyboard
+  // focus still previews.
   button.addEventListener("mouseenter", () => {
+    if (!canHover.matches) return;
     state.hovered = index;
     render();
   });
   button.addEventListener("focus", () => {
+    if (!canHover.matches && !button.matches(":focus-visible")) return;
     state.hovered = index;
     render();
   });
