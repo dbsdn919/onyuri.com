@@ -457,33 +457,34 @@ function openInfo() {
   render();
 }
 
-/* Mobile, with a project chosen (or the list open): first put Work back.
-   The list glides down until Work is on the row (as when Work is tapped),
-   the other names fade, and only then Info opens. */
+/* Mobile, with a project chosen (or the list open): the thumbnails (and
+   an open list) fade away, the project name gives way to a grey Work,
+   and then Info opens. */
+const TIDY_MS = 250;
+
 function tidyThenOpenInfo() {
   tidying = true;
   clearTimeout(scrollIdle);
-  const done = () => {
-    tidying = false;
-    if (state.photo === null) openInfo();
-  };
-  const closeList = () => {
-    if (!state.open) return done();
-    fadeNextClose = true;
+  const fade = (els, from, to) =>
+    els.map((el) => el.animate([{ opacity: from }, { opacity: to }], {
+      duration: TIDY_MS, easing: EASE_GLIDE, fill: "forwards",
+    }));
+  const out = fade([thumbs, workList], 1, 0);
+  out[0].finished.then(() => {
+    state.selected = null;
     state.open = false;
     state.hovered = null;
+    work.classList.add("is-dimmed"); // Work comes back already grey
     render();
-    setTimeout(done, OUT_MS);
-  };
-  if (state.selected === null) return closeList();
-  if (!state.open) {
-    // the list was put away after scrolling: bring it back first
-    state.open = true;
-    state.hovered = null;
-    render();
-    revealList();
-  }
-  backToWork(closeList);
+    out.forEach((a) => a.cancel());
+    const back = fade([workList], 0, 1);
+    back[0].finished.then(() => {
+      back.forEach((a) => a.cancel());
+      tidying = false;
+      if (state.photo === null) openInfo();
+      work.classList.remove("is-dimmed");
+    });
+  });
 }
 
 infoLabel.addEventListener("click", () => {

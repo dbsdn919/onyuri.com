@@ -702,7 +702,8 @@ body {
     right: 14px;
   }
 
-  /* Work is dimmed while Info is open */
+  /* Work is dimmed while Info is open (and just before, see script.js) */
+  .work.is-dimmed .work-label,
   .info-open .work-label,
   .info-open .work-current {
     color: var(--muted);
