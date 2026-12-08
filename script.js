@@ -171,8 +171,10 @@ function closeWork() {
 
 /* Choosing a name: the name glides from its place in the list onto the
    menu row, and the previewed thumbnails glide to their selected place
-   (measure before, measure after, animate the difference). */
+   (measure before, measure after, animate the difference). Work and the
+   other names go only once that is done. */
 const MORPH_MS = 550;
+const EASE_GLIDE = "cubic-bezier(0.45, 0.05, 0.2, 1)";
 
 function morph(el, from) {
   const to = el.getBoundingClientRect();
@@ -181,12 +183,11 @@ function morph(el, from) {
   if (reduceMotion.matches || (Math.abs(dx) < 0.5 && Math.abs(dy) < 0.5)) return;
   el.animate(
     [{ transform: `translate(${dx}px, ${dy}px)` }, { transform: "none" }],
-    { duration: MORPH_MS, easing: "cubic-bezier(0.45, 0.05, 0.2, 1)" }
+    { duration: MORPH_MS, easing: EASE_GLIDE }
   );
 }
 
 function selectProject(index) {
-  const nameFrom = itemButtons[index].getBoundingClientRect();
   const previewing = thumbs.classList.contains("is-visible") &&
     thumbs.dataset.index === String(index);
   const thumbsFrom = previewing ? thumbs.getBoundingClientRect() : null;
@@ -197,11 +198,42 @@ function selectProject(index) {
   state.info = false;
   render();
 
-  morph(workCurrent, nameFrom);
+  // the name itself glides in render(), while the list holds still
   if (thumbsFrom) morph(thumbs, thumbsFrom);
 }
 
 const mobile = window.matchMedia("(max-width: 600px)");
+
+/* From a chosen project back to the plain list: the list glides down
+   until Work is on the row, the thumbnails ride along under the name,
+   then they go. The reverse of choosing a name. */
+function backToWork() {
+  const listFrom = workList.getBoundingClientRect();
+  const thumbsFrom = thumbs.classList.contains("is-visible") ? thumbs.getBoundingClientRect() : null;
+
+  state.selected = null;
+  state.hovered = null;
+  quietClose = false; // now a plain Work list: it closes with motion
+  if (thumbsFrom && !reduceMotion.matches) {
+    clearTimeout(thumbsHold);
+    thumbsHold = setTimeout(() => {
+      thumbsHold = null;
+      thumbs.getAnimations().forEach((a) => a.cancel());
+      render();
+    }, MORPH_MS);
+  }
+  render();
+
+  const listTo = workList.getBoundingClientRect();
+  morph(workList, listFrom);
+  if (thumbsHold) {
+    const dy = listTo.top - listFrom.top;
+    thumbs.animate(
+      [{ transform: "none" }, { transform: `translateY(${dy}px)` }],
+      { duration: MORPH_MS, easing: EASE_GLIDE, fill: "forwards" }
+    );
+  }
+}
 
 /* The list opens on click (desktop and mobile) and closes on a second
    click, a click elsewhere, Escape, or choosing a name. */
@@ -212,9 +244,7 @@ function toggleWork() {
 workLabel.addEventListener("click", () => {
   // With a project chosen, Work goes back to the plain list
   if (state.selected !== null && state.open) {
-    state.selected = null;
-    state.hovered = null;
-    render();
+    backToWork();
     return;
   }
   toggleWork();
@@ -405,10 +435,16 @@ function animateOut(el, lines, done) {
   return setTimeout(done, OUT_MS + OUT_STAGGER * (lines.length - 1));
 }
 
+let glide = null; // the chosen name moving onto the row
+let quietClose = false; // list opened from a project closes without motion
+let thumbsHold = null; // timer: thumbnails stay put while the list glides
+
 function cancelWorkClose() {
   clearTimeout(workClosing);
   workClosing = null;
-  work.classList.remove("is-closing");
+  if (glide) glide.cancel();
+  glide = null;
+  work.classList.remove("is-closing", "is-holding");
   [workLabel, ...itemButtons].forEach((line) => line.classList.remove("is-staying"));
 }
 
@@ -426,22 +462,44 @@ function render() {
     cancelWorkClose();
     // Opened from a chosen project: no motion, opening or closing
     work.classList.toggle("is-quiet", selected !== null);
+    quietClose = selected !== null;
     // The name already on the row when the list opens stays put; only the
     // others are revealed. Fixed at opening so a later swipe doesn't replay it.
     itemButtons.forEach((button, i) => button.classList.toggle("is-anchor", i === selected));
   } else if (!open && wasOpen) {
     // Whatever sits on the menu row stays; everything else goes back up.
-    // Choosing a name closes the list at once, with no motion.
     const chosen = selected !== lastSelected;
-    const stay = chosen ? null : selected === null ? workLabel : itemButtons[selected];
-    const lines = [workLabel, ...itemButtons].filter((line) => line !== stay);
-    itemButtons.forEach((button) => button.classList.remove("is-anchor"));
-    if (stay) stay.classList.add("is-staying");
-    const quiet = work.classList.contains("is-quiet");
-    workClosing = animateOut(work, quiet || chosen ? [] : lines, () => {
+    const quiet = quietClose;
+    const finish = () => {
       cancelWorkClose();
       render();
-    });
+    };
+    itemButtons.forEach((button) => button.classList.remove("is-anchor"));
+    if (chosen && selected !== null && !reduceMotion.matches) {
+      // A chosen name first glides onto the row (with its thumbnails, see
+      // selectProject) while the list holds still; then Work and the other
+      // names go (back up, or at once if the list was opened from a project).
+      const button = itemButtons[selected];
+      button.classList.add("is-staying");
+      const dy = work.getBoundingClientRect().top - button.getBoundingClientRect().top;
+      glide = button.animate(
+        [{ transform: "none" }, { transform: `translateY(${dy}px)` }],
+        { duration: MORPH_MS, easing: EASE_GLIDE, fill: "forwards" }
+      );
+      work.classList.add("is-holding");
+      const lines = [workLabel, ...itemButtons].filter((line) => line !== button);
+      workClosing = setTimeout(() => {
+        work.classList.remove("is-holding");
+        const out = quiet ? null : animateOut(work, lines, finish);
+        if (out === null) finish();
+        else workClosing = out;
+      }, MORPH_MS);
+    } else {
+      const stay = chosen ? null : selected === null ? workLabel : itemButtons[selected];
+      const lines = [workLabel, ...itemButtons].filter((line) => line !== stay);
+      if (stay) stay.classList.add("is-staying");
+      workClosing = animateOut(work, quiet || chosen ? [] : lines, finish);
+    }
   }
   wasOpen = open;
   lastSelected = selected;
@@ -481,6 +539,12 @@ function render() {
   infoLabel.setAttribute("aria-expanded", String(state.info));
 
   // Thumbnails: preview while hovering a name, fixed once a project is chosen
+  if (thumbsHold !== null) {
+    if (hovered === null) return renderViewer();
+    clearTimeout(thumbsHold); // a name is hovered: show its preview now
+    thumbsHold = null;
+    thumbs.getAnimations().forEach((a) => a.cancel());
+  }
   const shown = open && hovered !== null ? hovered : selected;
   const isSelectedRow = selected !== null;
   thumbs.classList.toggle("is-visible", shown !== null);
@@ -503,7 +567,11 @@ function render() {
   }
   lastThumbs = shown !== null ? key : "";
 
-  // Viewer
+  renderViewer();
+}
+
+function renderViewer() {
+  const { selected } = state;
   const viewing = state.photo !== null && selected !== null;
   viewer.hidden = !viewing;
   app.classList.toggle("viewer-open", viewing);

@@ -488,6 +488,11 @@ body {
   animation: none;
 }
 
+/* while a chosen name glides onto the row, the list holds still */
+.work.is-open.is-holding .work-label {
+  animation: none;
+}
+
 @keyframes reveal-out {
   from { opacity: 1; transform: none; }
   to   { opacity: 0; transform: translateY(-10px); }
@@ -506,6 +511,7 @@ body {
 }
 
 .work.is-closing .work-items,
+.work.is-holding .work-items,
 .info.is-closing .info-body {
   pointer-events: none;
 }
