@@ -509,12 +509,13 @@ const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 let workClosing = null; // timer while Work is closing
 let infoClosing = null; // timer while Info is closing
 
-function animateOut(el, lines, done) {
+function animateOut(el, lines, done, fadeOnly = false) {
   // no motion: the caller's render goes straight to the closed state
   if (reduceMotion.matches || lines.length === 0) return null;
-  lines.forEach((line, k) => line.style.setProperty("--o", lines.length - 1 - k));
+  lines.forEach((line, k) => line.style.setProperty("--o", fadeOnly ? 0 : lines.length - 1 - k));
   el.classList.add("is-closing");
-  return setTimeout(done, OUT_MS + OUT_STAGGER * (lines.length - 1));
+  el.classList.toggle("is-fading", fadeOnly);
+  return setTimeout(done, OUT_MS + (fadeOnly ? 0 : OUT_STAGGER * (lines.length - 1)));
 }
 
 let glide = null; // the chosen name moving onto the row
@@ -526,7 +527,7 @@ function cancelWorkClose() {
   workClosing = null;
   if (glide) glide.cancel();
   glide = null;
-  work.classList.remove("is-closing", "is-holding");
+  work.classList.remove("is-closing", "is-holding", "is-fading");
   [workLabel, ...itemButtons].forEach((line) => line.classList.remove("is-staying"));
 }
 
@@ -560,7 +561,7 @@ function render() {
     if (chosen && selected !== null && !reduceMotion.matches) {
       // The whole list glides until the chosen name is on the row (its
       // thumbnails glide too, see selectProject); then Work and the other
-      // names go back up.
+      // names fade out where they are, all together.
       const button = itemButtons[selected];
       button.classList.add("is-staying");
       const dy = work.getBoundingClientRect().top - button.getBoundingClientRect().top;
@@ -572,7 +573,7 @@ function render() {
       const lines = [workLabel, ...itemButtons].filter((line) => line !== button);
       workClosing = setTimeout(() => {
         work.classList.remove("is-holding");
-        const out = animateOut(work, lines, finish);
+        const out = animateOut(work, lines, finish, true);
         if (out === null) finish();
         else workClosing = out;
       }, MORPH_MS);

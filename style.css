@@ -524,6 +524,17 @@ body {
   animation: reveal-out 300ms var(--ease-glide) calc(var(--o, 0) * 30ms) forwards;
 }
 
+/* after choosing a name the others just fade, without moving */
+@keyframes fade-out {
+  from { opacity: 1; }
+  to   { opacity: 0; }
+}
+
+.work.is-open.is-closing.is-fading .work-label,
+.work.is-open.is-closing.is-fading .work-items button {
+  animation: fade-out 300ms var(--ease-glide) forwards;
+}
+
 /* the line that stays on the menu row */
 .work.is-open.is-closing .work-label.is-staying,
 .work.is-open.is-closing .work-items button.is-staying {
