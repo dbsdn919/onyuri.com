@@ -37,7 +37,10 @@
   --info-group-gap: 18px;
 
   /* Viewer: 797.549 x 638.04, centred */
-  --viewer-w: min(52.748vw, calc(64.974vh * 1.25));
+  /* 52.748vw at the Figma width; narrower windows keep more of their
+     width for the photo (side margins shrink to 40px at 601px) instead
+     of shrinking it in proportion. Height still caps it. */
+  --viewer-w: min(max(52.748vw, calc(30.4vw + 338px)), calc(64.974vh * 1.25));
   --viewer-gap: 20.38px;
   --viewer-ratio: 797.549 / 638.04;
   --count-tracking: 0.2em;         /* 2.8px at 14px */

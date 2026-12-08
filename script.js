@@ -99,7 +99,7 @@ function photosOf(index) {
   }));
 }
 
-const VIEWER_SIZES = "(max-width: 600px) 100vw, 53vw";
+const VIEWER_SIZES = "(max-width: 600px) 100vw, (max-width: 1512px) calc(30.4vw + 338px), 53vw";
 
 function imageEl(src, alt, srcset) {
   const img = document.createElement("img");
