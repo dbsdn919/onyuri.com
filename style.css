@@ -257,7 +257,23 @@ body {
 .info-group {
   display: flex;
   flex-direction: column;
+  align-items: flex-start;
   gap: var(--list-gap);
+}
+
+/* Contact links show an arrow after the text on hover (desktop) */
+.info-body a {
+  position: relative;
+}
+
+@media (hover: hover) and (min-width: 601px) {
+  .info-body a:hover::after {
+    content: "\2190";
+    position: absolute;
+    left: 100%;
+    margin-left: 0.5em;
+    white-space: nowrap;
+  }
 }
 
 .info-group + .info-group {
