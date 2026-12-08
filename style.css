@@ -181,10 +181,6 @@ body {
   white-space: nowrap;
 }
 
-.work.is-open .work-label {
-  text-decoration: underline;
-  text-underline-position: from-font;
-}
 
 /* Hovering a name dims the others and drops the Work underline */
 .work.is-focusing .work-label {
@@ -375,6 +371,17 @@ body {
 
   .work {
     width: auto;
+  }
+
+  /* Tapped open on mobile: Work is underlined (no underline on desktop hover) */
+  .work.is-open .work-label {
+    text-decoration: underline;
+    text-underline-position: from-font;
+  }
+
+  .work.is-focusing .work-label,
+  .work.is-selected.is-open .work-label {
+    text-decoration: none;
   }
 
   .work-list {
