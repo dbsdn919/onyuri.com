@@ -24,9 +24,9 @@
   --thumb-gap: 0.8972vw;
   /* Hover preview: 8px under the hovered name (Jeonghoon: y = 565).
      Thumbnails sit behind the Work text, so later names may overlap them.
-     Selected: 9.11px under the menu row (y = 509.11). */
+     Selected: the same 8px under the menu row (Figma 9.11, unified). */
   --thumb-gap-preview: 8px;
-  --thumb-top-selected: 25.11px;
+  --thumb-top-selected: calc(var(--line) + var(--thumb-gap-preview));
 
   /* Info: Figma has 17.54 / 19.47, unified to 18px (proposed correction).
      Lines inside a group use the 3px list gap. */
