@@ -1,0 +1,233 @@
+/*
+  Projects. Put photos in images/<folder>/ and list the file names here.
+  A project without photos shows grey placeholders, as in the Figma file.
+*/
+const PROJECTS = [
+  { name: "Arya", folder: "arya", photos: [] },
+  { name: "Eojin", folder: "eojin", photos: [] },
+  { name: "Jeonghoon", folder: "jeonghoon", photos: [] },
+  { name: "Jinyoung", folder: "jinyoung", photos: [] },
+];
+
+const PLACEHOLDER_COUNT = 5;
+const ROW_STEP = 16 + 3; // line height + list gap
+
+const app = document.getElementById("app");
+const work = document.getElementById("work");
+const workList = document.getElementById("work-list");
+const workLabel = document.getElementById("work-label");
+const workCurrent = document.getElementById("work-current");
+const workItems = document.getElementById("work-items");
+const info = document.getElementById("info");
+const infoLabel = document.getElementById("info-label");
+const thumbs = document.getElementById("thumbs");
+const viewer = document.getElementById("viewer");
+const viewerPhoto = document.getElementById("viewer-photo");
+const viewerCount = document.getElementById("viewer-count");
+const viewerBack = document.getElementById("viewer-back");
+
+const state = {
+  open: false,       // Work list open
+  hovered: null,     // index of the name under the pointer
+  selected: null,    // index of the chosen project
+  info: false,       // Info open
+  photo: null,       // index of the photo in the viewer
+};
+
+function photosOf(index) {
+  const project = PROJECTS[index];
+  if (project.photos.length === 0) {
+    return Array.from({ length: PLACEHOLDER_COUNT }, () => null);
+  }
+  return project.photos.map((file) => `images/${project.folder}/${file}`);
+}
+
+function imageEl(src, alt) {
+  const img = document.createElement("img");
+  img.src = src;
+  img.alt = alt;
+  img.decoding = "async";
+  return img;
+}
+
+/* ---------- Work list ---------- */
+
+const itemButtons = PROJECTS.map((project, index) => {
+  const li = document.createElement("li");
+  const button = document.createElement("button");
+  button.type = "button";
+  button.textContent = project.name;
+  button.addEventListener("mouseenter", () => {
+    state.hovered = index;
+    render();
+  });
+  button.addEventListener("mouseleave", () => {
+    state.hovered = null;
+    render();
+  });
+  button.addEventListener("focus", () => {
+    state.hovered = index;
+    render();
+  });
+  button.addEventListener("click", () => selectProject(index));
+  li.appendChild(button);
+  workItems.appendChild(li);
+  return button;
+});
+
+function openWork() {
+  state.open = true;
+  state.info = false;
+  render();
+}
+
+function closeWork() {
+  state.open = false;
+  state.hovered = null;
+  render();
+}
+
+function selectProject(index) {
+  state.selected = index;
+  state.open = false;
+  state.hovered = null;
+  state.info = false;
+  render();
+}
+
+const canHover = window.matchMedia("(hover: hover)").matches;
+
+work.addEventListener("mouseenter", () => {
+  if (canHover) openWork();
+});
+work.addEventListener("mouseleave", () => {
+  if (canHover) closeWork();
+});
+work.addEventListener("focusout", (event) => {
+  if (!work.contains(event.relatedTarget)) closeWork();
+});
+
+workLabel.addEventListener("click", () => {
+  if (!canHover) {
+    state.open ? closeWork() : openWork();
+  }
+});
+workCurrent.addEventListener("click", openWork);
+workLabel.addEventListener("focus", openWork);
+
+/* ---------- Info ---------- */
+
+infoLabel.addEventListener("click", () => {
+  state.info = !state.info;
+  if (state.info) {
+    state.selected = null;
+    state.open = false;
+  }
+  render();
+});
+
+/* ---------- Thumbnails ---------- */
+
+function renderThumbs(index, interactive) {
+  thumbs.replaceChildren();
+  photosOf(index).forEach((src, i) => {
+    const el = document.createElement(interactive ? "button" : "div");
+    el.className = "thumb";
+    if (interactive) {
+      el.type = "button";
+      el.setAttribute("aria-label", `${PROJECTS[index].name} ${i + 1}`);
+      el.addEventListener("click", () => openViewer(i));
+    }
+    if (src) el.appendChild(imageEl(src, ""));
+    thumbs.appendChild(el);
+  });
+}
+
+/* ---------- Viewer ---------- */
+
+function openViewer(i) {
+  state.photo = i;
+  render();
+  viewerBack.focus();
+}
+
+function closeViewer() {
+  state.photo = null;
+  render();
+}
+
+function step(delta) {
+  const total = photosOf(state.selected).length;
+  state.photo = (state.photo + delta + total) % total;
+  render();
+}
+
+viewerPhoto.addEventListener("click", () => step(1));
+viewerBack.addEventListener("click", closeViewer);
+
+document.addEventListener("keydown", (event) => {
+  if (state.photo !== null) {
+    if (event.key === "ArrowRight") step(1);
+    if (event.key === "ArrowLeft") step(-1);
+    if (event.key === "Escape") closeViewer();
+  } else if (event.key === "Escape") {
+    state.open = false;
+    state.info = false;
+    render();
+  }
+});
+
+/* ---------- Render ---------- */
+
+let lastThumbs = "";
+
+function render() {
+  const { open, hovered, selected } = state;
+
+  // Work
+  work.classList.toggle("is-open", open);
+  work.classList.toggle("is-selected", selected !== null);
+  work.classList.toggle("is-focusing", open && (hovered !== null || selected !== null));
+  workLabel.setAttribute("aria-expanded", String(open));
+  workCurrent.textContent = selected !== null ? PROJECTS[selected].name : "";
+
+  const active = hovered !== null ? hovered : selected;
+  itemButtons.forEach((button, i) => {
+    button.classList.toggle("is-active", i === active);
+    button.classList.toggle("is-underlined", i === selected);
+  });
+
+  // With a project selected the list opens upwards so that the project
+  // name stays on the menu row.
+  workList.style.top =
+    open && selected !== null ? `${-(selected + 1) * ROW_STEP}px` : "0px";
+
+  // Info
+  info.classList.toggle("is-open", state.info);
+  infoLabel.setAttribute("aria-expanded", String(state.info));
+
+  // Thumbnails: preview while hovering a name, fixed once a project is chosen
+  const shown = open && hovered !== null ? hovered : selected;
+  const isSelectedRow = selected !== null;
+  thumbs.classList.toggle("is-visible", shown !== null);
+  thumbs.classList.toggle("is-selected", isSelectedRow);
+  const key = `${shown}|${isSelectedRow}`;
+  if (shown !== null && key !== lastThumbs) {
+    renderThumbs(shown, isSelectedRow && shown === selected);
+  }
+  lastThumbs = shown !== null ? key : "";
+
+  // Viewer
+  const viewing = state.photo !== null && selected !== null;
+  viewer.hidden = !viewing;
+  app.classList.toggle("viewer-open", viewing);
+  if (viewing) {
+    const photos = photosOf(selected);
+    const src = photos[state.photo];
+    viewerPhoto.replaceChildren();
+    if (src) viewerPhoto.appendChild(imageEl(src, `${PROJECTS[selected].name} ${state.photo + 1}`));
+    viewerCount.textContent = `${state.photo + 1}/${photos.length}`;
+  }
+}
+
+render();

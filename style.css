@@ -1,0 +1,321 @@
+/*
+  Layout follows the Figma frames (1512 x 982).
+  Horizontal positions scale with the viewport width, the menu row
+  sits on the vertical centre, and text stays 14px.
+*/
+
+:root {
+  --text: #000;
+  --muted: #c4c4c4;
+  --placeholder: #d9d9d9;
+
+  --font-size: 14px;
+  --line: 16px;        /* text box height in Figma */
+  --list-gap: 3px;     /* Work list item gap */
+
+  /* Menu row: top of text at y=484 when the frame is 982 high */
+  --row-top: calc(50vh - 7px);
+  --work-x: 50vw;                  /* x = 756  */
+  --info-x: 70.5654vw;             /* x = 1066.95 */
+  --logo-x: 60px;
+
+  /* Thumbnails: 183.606 x 146.885, gap 13.566 */
+  --thumb-w: 12.1433vw;
+  --thumb-gap: 0.8972vw;
+  /* Figma y = 565 overlaps the last list item; moved under the list
+     with the same 9px gap as the selected state (proposed correction) */
+  --thumb-top-preview: 101px;
+  --thumb-top-selected: 25.11px;   /* y = 509.11 */
+
+  /* Info: Figma has 17.54 / 19.47, unified to 18px (proposed correction).
+     Lines inside a group use the 3px list gap. */
+  --info-top: 18px;
+  --info-group-gap: 18px;
+
+  /* Viewer: 797.549 x 638.04, centred */
+  --viewer-w: min(52.748vw, calc(64.974vh * 1.25));
+  --viewer-gap: 20.38px;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  height: 100%;
+  background: #fff;
+}
+
+body {
+  color: var(--text);
+  font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  font-size: var(--font-size);
+  line-height: var(--line);
+  -webkit-font-smoothing: antialiased;
+}
+
+p,
+ul {
+  margin: 0;
+  padding: 0;
+}
+
+ul {
+  list-style: none;
+}
+
+a,
+button {
+  color: inherit;
+  font: inherit;
+  line-height: inherit;
+  text-decoration: none;
+}
+
+button {
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+  text-align: left;
+}
+
+.is-underlined {
+  text-decoration: underline;
+  text-underline-position: from-font;
+}
+
+#app {
+  position: relative;
+  min-height: 100vh;
+  overflow: hidden;
+}
+
+/* ---------- Menu row ---------- */
+
+.logo,
+.work,
+.info {
+  position: absolute;
+  top: var(--row-top);
+  z-index: 2;
+}
+
+.logo {
+  left: var(--logo-x);
+  white-space: nowrap;
+}
+
+.work {
+  left: var(--work-x);
+  width: 147px;
+  height: var(--line);
+}
+
+/* The list is anchored so the current label always sits on the row. */
+.work-list {
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--list-gap);
+  width: 147px;
+  /* invisible padding keeps the hover alive between label and items */
+  padding-bottom: 4px;
+}
+
+.work-label {
+  display: block;
+  width: 100%;
+  white-space: nowrap;
+}
+
+.work-items {
+  display: none;
+  flex-direction: column;
+  gap: var(--list-gap);
+}
+
+.work.is-open .work-items {
+  display: flex;
+}
+
+.work-items button {
+  display: block;
+  width: 100%;
+  white-space: nowrap;
+}
+
+.work.is-open .work-label {
+  text-decoration: underline;
+  text-underline-position: from-font;
+}
+
+/* Hovering a name dims the others and drops the Work underline */
+.work.is-focusing .work-label {
+  text-decoration: none;
+}
+
+.work.is-focusing .work-items button {
+  color: var(--muted);
+}
+
+.work.is-focusing .work-items button.is-active {
+  color: var(--text);
+}
+
+/* Selected project: list opens upwards, keeping the project on the row */
+.work.is-selected .work-label {
+  display: none;
+}
+
+.work.is-selected .work-current {
+  text-decoration: underline;
+  text-underline-position: from-font;
+}
+
+.work.is-selected.is-open .work-label {
+  display: block;
+  text-decoration: none;
+}
+
+.work-current {
+  display: none;
+}
+
+.work.is-selected:not(.is-open) .work-current {
+  display: block;
+}
+
+.info {
+  left: var(--info-x);
+}
+
+.info-body {
+  display: none;
+  position: absolute;
+  top: calc(var(--line) + var(--info-top));
+  left: 0;
+  white-space: nowrap;
+}
+
+.info.is-open .info-label {
+  text-decoration: underline;
+  text-underline-position: from-font;
+}
+
+.info.is-open .info-body {
+  display: block;
+}
+
+.info-group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--list-gap);
+}
+
+.info-group + .info-group {
+  margin-top: var(--info-group-gap);
+}
+
+/* ---------- Thumbnails ---------- */
+
+.thumbs {
+  position: absolute;
+  z-index: 1;
+  top: calc(var(--row-top) + var(--thumb-top-preview));
+  /* the third thumbnail lines up with Work */
+  left: calc(var(--work-x) - 2 * (var(--thumb-w) + var(--thumb-gap)));
+  display: none;
+  gap: var(--thumb-gap);
+  pointer-events: none;
+}
+
+.thumbs.is-visible {
+  display: flex;
+}
+
+.thumbs.is-selected {
+  top: calc(var(--row-top) + var(--thumb-top-selected));
+  pointer-events: auto;
+}
+
+.thumb {
+  display: block;
+  width: var(--thumb-w);
+  aspect-ratio: 183.606 / 146.885;
+  background: var(--placeholder);
+  overflow: hidden;
+}
+
+.thumb img,
+.viewer-photo img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* ---------- Photo viewer ---------- */
+
+.viewer {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  background: #fff;
+}
+
+.viewer[hidden] {
+  display: none;
+}
+
+.viewer-frame {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: var(--viewer-w);
+  transform: translate(-50%, -50%);
+}
+
+.viewer-photo {
+  display: block;
+  width: 100%;
+  aspect-ratio: 797.549 / 638.04;
+  background: var(--placeholder);
+  cursor: e-resize;
+  overflow: hidden;
+}
+
+.viewer-photo img {
+  object-fit: contain;
+  background: #fff;
+}
+
+.viewer-count,
+.viewer-back {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  text-align: center;
+}
+
+.viewer-count {
+  top: calc(100% + var(--viewer-gap));
+}
+
+.viewer-back {
+  top: calc(100% + var(--viewer-gap) * 2 + var(--line));
+}
+
+.viewer-open .logo,
+.viewer-open .work,
+.viewer-open .info,
+.viewer-open .thumbs {
+  visibility: hidden;
+}

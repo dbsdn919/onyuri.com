@@ -3,9 +3,48 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>onyuri.com</title>
+  <title>On Yuri</title>
+  <meta name="description" content="On Yuri, photographer based in Seoul.">
+  <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <h1>onyuri.com</h1>
+  <main id="app" data-state="idle">
+    <a class="logo" href="./" id="logo">On Yuri</a>
+
+    <nav class="work" id="work" aria-label="Work">
+      <div class="work-list" id="work-list">
+        <button class="work-current" id="work-current" type="button"></button>
+        <button class="work-label" id="work-label" type="button" aria-expanded="false">Work</button>
+        <ul class="work-items" id="work-items"></ul>
+      </div>
+    </nav>
+
+    <section class="info" id="info">
+      <button class="info-label" id="info-label" type="button" aria-expanded="false">Info</button>
+      <div class="info-body" id="info-body">
+        <p class="info-group">
+          <span>Photographer</span>
+          <span>Seoul</span>
+        </p>
+        <p class="info-group">
+          <a href="mailto:info@onyuri.com">info@onyuri.com</a>
+          <a href="tel:+821055678138">+82 10 5567 8138</a>
+          <a href="https://www.instagram.com/onuuriii/" target="_blank" rel="noopener">@onuuriii</a>
+        </p>
+      </div>
+    </section>
+
+    <div class="thumbs" id="thumbs"></div>
+
+    <div class="viewer" id="viewer" hidden>
+      <div class="viewer-frame">
+        <button class="viewer-photo" id="viewer-photo" type="button" aria-label="Next photo"></button>
+        <p class="viewer-count" id="viewer-count">1/5</p>
+        <button class="viewer-back" id="viewer-back" type="button">Back</button>
+      </div>
+    </div>
+  </main>
+
+  <script src="script.js"></script>
 </body>
 </html>
