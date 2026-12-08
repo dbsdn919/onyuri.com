@@ -1,28 +1,29 @@
 /*
-  Projects. Photos live in images/<folder>/ (2400px) with a smaller copy in
-  images/<folder>/thumb/ for the thumbnails. List the file names in order.
+  Projects. Photos are WebP files named in order, without extension:
+  images/<folder>/<name>-2400.webp and -1200.webp (viewer, picked by screen
+  size) and images/<folder>/thumb/<name>.webp (480px thumbnails).
   A project without photos shows grey placeholders, as in the Figma file.
 */
 const PROJECTS = [
   {
     name: "Arya",
     folder: "arya",
-    photos: ["arya_01.jpg", "arya_02.jpg", "arya_03.jpg", "arya_04.jpg", "arya_05.jpg", "arya_06.jpg", "arya_07.jpg"],
+    photos: ["arya_01", "arya_02", "arya_03", "arya_04", "arya_05", "arya_06", "arya_07"],
   },
   {
     name: "Eojin",
     folder: "eojin",
-    photos: ["eojin_00.jpg", "eojin_01.jpg", "eojin_02.jpg", "eojin_03.jpg", "eojin_04.jpg", "eojin_05.jpg", "eojin_06.jpg"],
+    photos: ["eojin_00", "eojin_01", "eojin_02", "eojin_03", "eojin_04", "eojin_05", "eojin_06"],
   },
   {
     name: "Jeonghoon",
     folder: "jeonghoon",
-    photos: ["jeonghoon_01.jpg", "jeonghoon_02.jpg", "jeonghoon_03.jpg", "jeonghoon_04.jpg"],
+    photos: ["jeonghoon_01", "jeonghoon_02", "jeonghoon_03", "jeonghoon_04"],
   },
   {
     name: "Jinyoung",
     folder: "jinyoung",
-    photos: ["jinyoung_01.jpg", "jinyoung_02.jpg", "jinyoung_03.jpg", "jinyoung_04.jpg", "jinyoung_05.jpg", "jinyoung_06.jpg", "jinyoung_07.jpg"],
+    photos: ["jinyoung_01", "jinyoung_02", "jinyoung_03", "jinyoung_04", "jinyoung_05", "jinyoung_06", "jinyoung_07"],
   },
 ];
 
@@ -60,19 +61,41 @@ function photosOf(index) {
   if (project.photos.length === 0) {
     return Array.from({ length: PLACEHOLDER_COUNT }, () => null);
   }
-  return project.photos.map((file) => ({
-    full: `images/${project.folder}/${file}`,
-    thumb: `images/${project.folder}/thumb/${file}`,
+  return project.photos.map((name) => ({
+    full: `images/${project.folder}/${name}-2400.webp`,
+    mid: `images/${project.folder}/${name}-1200.webp`,
+    thumb: `images/${project.folder}/thumb/${name}.webp`,
   }));
 }
 
-function imageEl(src, alt) {
+const VIEWER_SIZES = "(max-width: 600px) 100vw, 53vw";
+
+function imageEl(src, alt, srcset) {
   const img = document.createElement("img");
-  img.src = src;
   img.alt = alt;
   img.decoding = "async";
+  if (srcset) {
+    img.srcset = srcset;
+    img.sizes = VIEWER_SIZES;
+  }
+  img.src = src;
+  // fade in over the grey placeholder once decoded
+  img.classList.add("is-loading");
+  const done = () => img.classList.remove("is-loading");
+  img.addEventListener("load", done, { once: true });
+  img.addEventListener("error", done, { once: true });
+  if (img.complete) done();
   return img;
 }
+
+const viewerSrcset = (photo) => `${photo.mid} 1200w, ${photo.full} 2400w`;
+
+/* Fetch the small thumbnails of every project once the page is idle, so
+   hovering a name shows its row straight away. */
+function preloadThumbs() {
+  PROJECTS.forEach((_, i) => photosOf(i).forEach((photo) => photo && (new Image().src = photo.thumb)));
+}
+(window.requestIdleCallback || ((fn) => setTimeout(fn, 800)))(preloadThumbs);
 
 /* ---------- Work list ---------- */
 
@@ -326,10 +349,17 @@ function render() {
     const photo = photos[state.photo];
     viewerPhoto.replaceChildren();
     if (photo) {
-      viewerPhoto.appendChild(imageEl(photo.full, `${PROJECTS[selected].name} ${state.photo + 1}`));
-      // warm the cache for the next photo
+      viewerPhoto.appendChild(
+        imageEl(photo.mid, `${PROJECTS[selected].name} ${state.photo + 1}`, viewerSrcset(photo))
+      );
+      // warm the cache for the next photo (same size the browser would pick)
       const next = photos[(state.photo + 1) % photos.length];
-      if (next) new Image().src = next.full;
+      if (next) {
+        const pre = new Image();
+        pre.sizes = VIEWER_SIZES;
+        pre.srcset = viewerSrcset(next);
+        pre.src = next.mid;
+      }
     }
     viewerCount.textContent = `${state.photo + 1}/${photos.length}`;
   }
