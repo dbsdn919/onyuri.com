@@ -205,35 +205,35 @@ function selectProject(index) {
 
 const mobile = window.matchMedia("(max-width: 600px)");
 
-/* From a chosen project back to the plain list: the list glides down
-   until Work is on the row, the thumbnails ride along under the name,
-   then they go. The reverse of choosing a name. */
+/* From a chosen project back to the plain list: the thumbnails fade
+   out first, then the list glides down until Work is on the row. */
+const THUMBS_OUT_MS = 250;
+let leaving = null; // thumbnails fading before the list moves
+
 function backToWork() {
-  const listFrom = workList.getBoundingClientRect();
-  const thumbsFrom = thumbs.classList.contains("is-visible") ? thumbs.getBoundingClientRect() : null;
+  const project = state.selected;
+  const glideList = () => {
+    leaving = null;
+    if (!state.open || state.selected !== project) return; // something else happened
+    const listFrom = workList.getBoundingClientRect();
+    state.selected = null;
+    state.hovered = null;
+    quietClose = false; // now a plain Work list: it closes with motion
+    render();
+    thumbs.getAnimations().forEach((a) => a.cancel());
+    morph(workList, listFrom);
+  };
 
-  state.selected = null;
-  state.hovered = null;
-  quietClose = false; // now a plain Work list: it closes with motion
-  if (thumbsFrom && !reduceMotion.matches) {
-    clearTimeout(thumbsHold);
-    thumbsHold = setTimeout(() => {
-      thumbsHold = null;
-      thumbs.getAnimations().forEach((a) => a.cancel());
-      render();
-    }, MORPH_MS);
+  if (leaving || reduceMotion.matches || !thumbs.classList.contains("is-visible")) {
+    if (!leaving) glideList();
+    return;
   }
-  render();
-
-  const listTo = workList.getBoundingClientRect();
-  morph(workList, listFrom);
-  if (thumbsHold) {
-    const dy = listTo.top - listFrom.top;
-    thumbs.animate(
-      [{ transform: "none" }, { transform: `translateY(${dy}px)` }],
-      { duration: MORPH_MS, easing: EASE_GLIDE, fill: "forwards" }
-    );
-  }
+  leaving = thumbs.animate([{ opacity: 1 }, { opacity: 0 }], {
+    duration: THUMBS_OUT_MS,
+    easing: EASE_GLIDE,
+    fill: "forwards",
+  });
+  leaving.finished.then(glideList, () => { leaving = null; });
 }
 
 /* The list opens on click (desktop and mobile) and closes on a second
@@ -520,7 +520,6 @@ function animateOut(el, lines, done, fadeOnly = false) {
 
 let glide = null; // the chosen name moving onto the row
 let quietClose = false; // list opened from a project closes without motion
-let thumbsHold = null; // timer: thumbnails stay put while the list glides
 
 function cancelWorkClose() {
   clearTimeout(workClosing);
@@ -622,12 +621,6 @@ function render() {
   infoLabel.setAttribute("aria-expanded", String(state.info));
 
   // Thumbnails: preview while hovering a name, fixed once a project is chosen
-  if (thumbsHold !== null) {
-    if (hovered === null) return renderViewer();
-    clearTimeout(thumbsHold); // a name is hovered: show its preview now
-    thumbsHold = null;
-    thumbs.getAnimations().forEach((a) => a.cancel());
-  }
   const shown = open && hovered !== null ? hovered : selected;
   const isSelectedRow = selected !== null;
   thumbs.classList.toggle("is-visible", shown !== null);
