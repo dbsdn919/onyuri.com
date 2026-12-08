@@ -96,27 +96,23 @@ function selectProject(index) {
   render();
 }
 
-const canHover = window.matchMedia("(hover: hover)").matches;
 const mobile = window.matchMedia("(max-width: 600px)");
 
-work.addEventListener("mouseenter", () => {
-  if (canHover) openWork();
-});
-work.addEventListener("mouseleave", () => {
-  if (canHover) closeWork();
-});
-work.addEventListener("focusout", (event) => {
-  if (!work.contains(event.relatedTarget)) closeWork();
+/* The list opens on click (desktop and mobile) and closes on a second
+   click, a click elsewhere, Escape, or choosing a name. */
+function toggleWork() {
+  state.open ? closeWork() : openWork();
+}
+
+workLabel.addEventListener("click", toggleWork);
+workCurrent.addEventListener("click", toggleWork);
+
+document.addEventListener("click", (event) => {
+  if (state.open && !work.contains(event.target)) closeWork();
 });
 
-workLabel.addEventListener("click", () => {
-  if (!canHover) {
-    state.open ? closeWork() : openWork();
-  }
-});
-workCurrent.addEventListener("click", openWork);
-workLabel.addEventListener("focus", () => {
-  if (canHover) openWork();
+work.addEventListener("focusout", (event) => {
+  if (state.open && event.relatedTarget && !work.contains(event.relatedTarget)) closeWork();
 });
 
 /* ---------- Mobile: scrolling steps through the projects ---------- */
