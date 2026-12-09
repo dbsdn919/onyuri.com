@@ -40,14 +40,15 @@
   --info-top: 18px;
   --info-group-gap: 18px;
 
-  /* Viewer: 797.549 x 638.04, centred */
-  /* 52.748vw at the Figma width; narrower windows keep more of their
-     width for the photo (side margins shrink to 40px at 601px) instead
-     of shrinking it in proportion. Height still caps it. */
+  /* Viewer frame (Figma: 797.549 x 638.04, centred). Enlarged: 920px wide
+     at 1512, growing linearly so side margins shrink to 40px at 601px.
+     It sits a little above the centre (at least 36px from the top); 1/n
+     and Back fit under it, so the height is the screen minus 142px. */
   /* On very short screens (a phone on its side) the photo also leaves
      room for 1/n and Back underneath. */
-  --viewer-w: min(max(52.748vw, calc(30.4vw + 338px)), calc(64.974 * var(--vh) * 1.25),
-    calc((100 * var(--vh) - 177px) * 1.25));
+  --viewer-top: max(36px, calc(50% - var(--viewer-h) / 2 - 30px));   /* a little above centre */
+  --viewer-w: min(calc(43.8vw + 258px),
+    calc((100 * var(--vh) - 142px) * 1.25));
   --viewer-h: calc(var(--viewer-w) / 1.25);
   --viewer-gap: 20.38px;
   --viewer-ratio: 797.549 / 638.04;
@@ -419,9 +420,9 @@ body {
 .viewer-frame {
   position: absolute;
   left: 50%;
-  top: 50%;
+  top: var(--viewer-top);
   width: var(--viewer-w);
-  transform: translate(-50%, -50%);
+  transform: translateX(-50%);
 }
 
 .viewer-photo {
@@ -529,7 +530,7 @@ body {
 .viewer-back {
   top: max(
     calc(100% - var(--back-bottom) - var(--line)),
-    calc(50% + var(--viewer-h) / 2 + var(--viewer-gap) + var(--line) + var(--info-top))
+    calc(var(--viewer-top) + var(--viewer-h) + var(--viewer-gap) + var(--line) + var(--info-top))
   );
 }
 
@@ -755,6 +756,7 @@ body {
     --viewer-w: calc(100vw - 28px);
     --viewer-ratio: 374 / 321.6;
     --viewer-h: calc(var(--viewer-w) * 321.6 / 374);
+    --viewer-top: calc(50% - var(--viewer-h) / 2);   /* phones: centred */
     --viewer-gap: 16.76px;
     --count-tracking: 0.15em;       /* 2.1px at 14px */
   }
