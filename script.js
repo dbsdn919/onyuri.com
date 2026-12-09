@@ -108,7 +108,7 @@ function photosOf(index) {
   }));
 }
 
-const VIEWER_SIZES = "(max-width: 600px) 100vw, (max-width: 1512px) calc(52.58vw + 205px), 66vw";
+const VIEWER_SIZES = "(max-width: 600px) 100vw, (max-width: 1512px) calc(58.07vw + 172px), 69vw";
 
 function imageEl(src, alt, srcset) {
   const img = document.createElement("img");
